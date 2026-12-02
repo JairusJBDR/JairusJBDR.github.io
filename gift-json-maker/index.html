@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gift JSON Maker</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --text: #1d2026; --muted: #6b7280;
+    --border: #d5d9e0; --accent: #2563eb; --accent-text: #ffffff;
+    --warn: #9a4b00; --code-bg: #f6f6f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --panel: #1e2127; --text: #e6e8ec; --muted: #9aa3b2;
+      --border: #343944; --accent: #4c8dff; --accent-text: #0b0d11;
+      --warn: #f0b36a; --code-bg: #181b20;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+  button, .btn {
+    font: inherit; padding: 7px 12px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  input[type="text"] {
+    font: inherit; padding: 6px 9px; border-radius: 8px; width: 220px; max-width: 100%;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  }
+  .muted { color: var(--muted); font-size: 13px; }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .panes { grid-template-columns: 1fr; } }
+  .pane { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+  .pane h2 { font-size: 13px; margin: 2px 4px 6px; color: var(--muted); font-weight: 600; }
+  textarea {
+    width: 100%; height: 360px; resize: vertical; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; background: var(--code-bg); color: var(--text);
+    font: 13px/1.4 ui-monospace, Consolas, "Courier New", monospace; white-space: pre; overflow: auto;
+  }
+  textarea.drag { outline: 2px dashed var(--accent); }
+  #warn { height: auto; min-height: 56px; max-height: 120px; color: var(--warn); font-family: inherit; white-space: pre-wrap; resize: none; }
+  .bottom { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; }
+  #status { color: var(--muted); }
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gift JSON Maker</h1>
+  <p class="sub">Paste your gift list on the left (any format). The JSON appears on the right. Everything runs in your browser, nothing is uploaded.</p>
+
+  <div class="row">
+    <button id="btnPaste">Paste from clipboard</button>
+    <label class="btn" for="fileText">Open text file…</label>
+    <input type="file" id="fileText" accept=".txt,.json,.csv,.md,text/plain,application/json">
+    <button id="btnClear">Clear</button>
+    <label class="check"><input type="checkbox" id="optDedupe" checked> Remove duplicates</label>
+    <label class="check"><input type="checkbox" id="optSort"> Sort by coins</label>
+    <label class="check"><input type="checkbox" id="optZero"> Remove 0 values</label>
+  </div>
+
+  <div class="row">
+    <span>Remove these words from names (comma separated):</span>
+    <input type="text" id="optStrip" value="TikTok gift">
+    <span class="muted">e.g. "Wooden Rod TikTok gift" becomes "Wooden Rod"</span>
+  </div>
+
+  <div class="row">
+    <label class="check"><input type="checkbox" id="optMerge" disabled> Merge into my existing gifts.json</label>
+    <label class="btn" for="fileExisting">Choose existing gifts.json…</label>
+    <input type="file" id="fileExisting" accept=".json,application/json">
+    <span class="muted" id="mergeInfo">No file chosen</span>
+  </div>
+
+  <div class="panes">
+    <div class="pane">
+      <h2>Your text (you can also drop a file here)</h2>
+      <textarea id="src" spellcheck="false" placeholder="Paste your gift list here…"></textarea>
+    </div>
+    <div class="pane">
+      <h2>gifts.json preview</h2>
+      <textarea id="out" readonly spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="pane" style="margin-top:12px">
+    <h2>Heads-up</h2>
+    <textarea id="warn" readonly></textarea>
+  </div>
+
+  <div class="bottom">
+    <span id="status">Waiting for text…</span>
+    <span class="row" style="margin:0">
+      <button id="btnCopy">Copy JSON</button>
+      <button id="btnDownload" class="primary">Download gifts.json</button>
+    </span>
+  </div>
+</div>
+
+<script>
+/* ======================================================================
+   PARSER (pure functions)
+   ====================================================================== */
+const NUM  = String.raw`\d[\d,.]*[kK]?`;
+const UNIT = String.raw`(?:coins?|diamonds?|gold)?`;
+
+const RE_MD_RULE = /^[\s|:\-]+$/;
+const RE_HEADER  = /^(?:#+\s*)?(?:gift\s*name|gifts?|name|coins?|diamonds?|price|cost)(?:\s*[|,\t:\-]+\s*(?:gift\s*name|gifts?|name|coins?|diamonds?|price|cost))*\s*:?$/i;
+const RE_BULLET   = /^\s*[-*•·▪●>]+\s+/;
+const RE_NUMBERED = /^\d+[.)]\s+(.*)$/;
+const RE_NUMONLY  = new RegExp(String.raw`^\s*(${NUM})\s*${UNIT}\s*$`, "i");
+const RE_INLINE_SRC = String.raw`([^,;()\[\]|]+?)\s*[\(\[]\s*(${NUM})\s*${UNIT}\s*[\)\]]`;
+
+const PATTERNS = [
+  // Name (123 coins) / Name [123]
+  new RegExp(String.raw`^(.+?)\s*[\(\[]\s*(${NUM})\s*${UNIT}\s*[\)\]]$`, "i"),
+  // Name 1,088 (thousands separator, must come before the "," separator rule)
+  new RegExp(String.raw`^(.+?)\s+(\d{1,3}(?:,\d{3})+)\s*${UNIT}$`, "i"),
+  // Name - 123 / Name: 123 / Name, 123 / Name | 123 / Name<TAB>123
+  new RegExp(String.raw`^(.+?)\s*(?:\||\t+|:|=|->|→|–|—|-|,|;)\s*(${NUM})\s*${UNIT}$`, "i"),
+  // Name 123 / Name 123 coins
+  new RegExp(String.raw`^(.+?)\s+(${NUM})\s*${UNIT}$`, "i"),
+];
+const RE_LEADING = new RegExp(String.raw`^(${NUM})\s*${UNIT}\s+(\D.*)$`, "i");
+
+function toInt(s) {
+  s = String(s).trim().toLowerCase().replace(/\s/g, "");
+  let mult = 1;
+  if (s.endsWith("k")) { mult = 1000; s = s.slice(0, -1); }
+  s = s.replace(/[.,]+$/, "");
+  if (mult === 1 && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); // european 1.000
+  s = s.replace(/,/g, "");
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  return Math.round(parseFloat(s) * mult);
+}
+
+function cleanName(name) {
+  return name.trim()
+    .replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g, "")
+    .replace(/^[ \t\-–—:|,;]+|[ \t\-–—:|,;]+$/g, "")
+    .trim();
+}
+
+function parseSingle(line) {
+  for (const pat of PATTERNS) {
+    const m = line.match(pat);
+    if (m) {
+      const name = cleanName(m[1]), coins = toInt(m[2]);
+      if (name && coins !== null && !RE_NUMONLY.test(name)) return [name, coins];
+    }
+  }
+  const m = line.match(RE_LEADING);
+  if (m) {
+    const coins = toInt(m[1]), name = cleanName(m[2]);
+    if (name && coins !== null) return [name, coins];
+  }
+  return null;
+}
+
+function fromJson(text) {
+  let data = JSON.parse(text);
+  if (data && !Array.isArray(data) && typeof data === "object") data = data.gifts || [];
+  if (!Array.isArray(data)) throw new Error("expected a list");
+  const out = [];
+  for (const g of data) {
+    let name, coins;
+    if (Array.isArray(g) && g.length >= 2) { name = g[0]; coins = g[1]; }
+    else if (g && typeof g === "object") {
+      name  = g.name || g.gift || g.title;
+      coins = g.coins ?? g.price ?? g.cost ?? g.diamonds ?? 0;
+    } else continue;
+    if (name && String(name).trim()) out.push([String(name).trim(), toInt(coins) || 0]);
+  }
+  if (!out.length) throw new Error("no gifts in JSON");
+  return out;
+}
+
+/* "Wooden Rod TikTok gift" + "Wooden Rod" are the same gift written twice */
+function sameGift(a, b) {
+  a = a.toLowerCase(); b = b.toLowerCase();
+  if (a === b) return true;
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  return long.startsWith(short + " ") && long.endsWith(" gift");
+}
+
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+function stripWords(line, words) {
+  for (const w of words) {
+    line = line.replace(new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(w)}(?![\\p{L}\\p{N}_])`, "giu"), "");
+  }
+  return line.replace(/\s{2,}/g, " ").trim();
+}
+
+function parseGiftText(text, words = []) {
+  words = words.map(w => w.trim()).filter(Boolean);
+  text = text.trim();
+  if (!text) return { gifts: [], warnings: [] };
+
+  if (text[0] === "[" || text[0] === "{") {       // already JSON? normalise it
+    try { return { gifts: fromJson(text), warnings: [] }; } catch (e) { /* treat as text */ }
+  }
+
+  const gifts = [], warnings = [];
+  let pending = null;                              // name waiting for coins on a later line
+  const flushPending = () => {
+    if (pending) {
+      gifts.push([pending, 0]);
+      warnings.push(`"${pending}": no coin value found (set to 0)`);
+      pending = null;
+    }
+  };
+
+  const lines = text.split(/\r?\n/);
+  lines.forEach((raw, i) => {
+    let line = raw.replace(/\u00a0/g, " ").trim();
+    if (words.length) line = stripWords(line, words);
+    if (!line || RE_MD_RULE.test(line)) return;
+    if (RE_HEADER.test(line.replace(/^\|+|\|+$/g, "").trim())) return;
+
+    line = line.replace(RE_BULLET, "");
+    const mn = line.match(RE_NUMBERED);
+    if (mn && /\d/.test(mn[1])) line = mn[1];
+    line = line.replace(/^[| ]+|[| ]+$/g, "");
+    if (!line) return;
+
+    // several gifts on one line: "Rose (1), TikTok (1), GG (1)"
+    const inline = [...line.matchAll(new RegExp(RE_INLINE_SRC, "gi"))]
+      .map(m => [cleanName(m[1]), toInt(m[2])])
+      .filter(([n, c]) => n && c !== null);
+    if (inline.length >= 2) { flushPending(); gifts.push(...inline); return; }
+
+    // a line that is only a number -> coins of the previous name
+    const mo = line.match(RE_NUMONLY);
+    if (mo) {
+      if (pending) { gifts.push([pending, toInt(mo[1]) || 0]); pending = null; }
+      else warnings.push(`line ${i + 1}: number without a gift name: "${raw.trim()}"`);
+      return;
+    }
+
+    const parsed = parseSingle(line);
+    if (parsed) { flushPending(); gifts.push(parsed); return; }
+
+    // name only (coins may follow on the next line)
+    const name = cleanName(line);
+    if (pending && sameGift(pending, name)) {
+      pending = name.length < pending.length ? name : pending;   // keep the short name
+      return;
+    }
+    flushPending();
+    pending = name;
+  });
+  flushPending();
+  return { gifts, warnings };
+}
+
+function tidyGifts(gifts, { dedupe = true, sort = false, zero = false } = {}) {
+  let removed = 0, zeroRemoved = 0;
+  const warnings = [];
+  if (zero) {
+    const kept = gifts.filter(g => g[1] !== 0);
+    zeroRemoved = gifts.length - kept.length;
+    gifts = kept;
+  }
+  if (dedupe) {
+    const seen = new Set(), out = [];
+    for (const [n, c] of gifts) {
+      const key = n.toLowerCase() + "|" + c;
+      if (seen.has(key)) { removed++; continue; }
+      seen.add(key); out.push([n, c]);
+    }
+    gifts = out;
+  }
+  const byName = new Map();
+  for (const [n, c] of gifts) {
+    const k = n.toLowerCase();
+    if (!byName.has(k)) byName.set(k, { name: n, coins: new Set() });
+    byName.get(k).coins.add(c);
+  }
+  for (const { name, coins } of byName.values()) {
+    if (coins.size > 1) {
+      const list = [...coins].sort((a, b) => a - b).join(", ");
+      warnings.push(`same name, different coins: "${name}" (${list}) - the app matches by name, so rules for it fire for all of them`);
+    }
+  }
+  if (sort) gifts = [...gifts].sort((a, b) => a[1] - b[1]);
+  return { gifts, removed, warnings, zeroRemoved };
+}
+
+function mergeGifts(existing, added) {
+  const map = new Map();
+  for (const [n, c] of existing) map.set(n.toLowerCase() + "|" + c, [n, c]);
+  for (const [n, c] of added)    map.set(n.toLowerCase() + "|" + c, [n, c]);
+  return [...map.values()];
+}
+
+function giftsToJson(gifts) {
+  return JSON.stringify(gifts.map(([name, coins]) => ({ name, coins })), null, 2);
+}
+
+/* ======================================================================
+   UI
+   ====================================================================== */
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const src = $("src"), out = $("out"), warn = $("warn"), status = $("status");
+  let existing = null;          // [[name, coins], ...] from the chosen gifts.json
+  let current = [];
+  let timer = null;
+
+  function schedule() { clearTimeout(timer); timer = setTimeout(convert, 250); }
+
+  function convert() {
+    const words = $("optStrip").value.split(",");
+    let { gifts, warnings } = parseGiftText(src.value, words);
+    if ($("optZero").checked) warnings = warnings.filter(w => !w.includes("no coin value found"));
+
+    const t = tidyGifts(gifts, {
+      dedupe: $("optDedupe").checked, sort: $("optSort").checked, zero: $("optZero").checked,
+    });
+    warnings = warnings.concat(t.warnings);
+    gifts = t.gifts;
+
+    let merged = false;
+    if (existing && $("optMerge").checked && gifts.length) {
+      gifts = mergeGifts(existing, gifts);
+      if ($("optSort").checked) gifts = [...gifts].sort((a, b) => a[1] - b[1]);
+      merged = true;
+    }
+    current = gifts;
+
+    out.value = gifts.length ? giftsToJson(gifts) : "";
+    const shown = warnings.slice(0, 60).map(w => "• " + w);
+    if (warnings.length > 60) shown.push(`…and ${warnings.length - 60} more`);
+    warn.value = shown.join("\n");
+
+    if (!gifts.length) { status.textContent = "Waiting for text…"; return; }
+    const bits = [`${gifts.length} gifts`];
+    if (t.removed)     bits.push(`${t.removed} duplicates removed`);
+    if (t.zeroRemoved) bits.push(`${t.zeroRemoved} zero-value removed`);
+    if (merged)        bits.push("merged with your existing file");
+    if (warnings.length) bits.push(`${warnings.length} note(s)`);
+    status.textContent = bits.join("  •  ");
+  }
+
+  function readFile(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).replace(/^\uFEFF/, ""));
+      r.onerror = () => rej(r.error);
+      r.readAsText(file);
+    });
+  }
+
+  async function loadIntoSource(file) {
+    try { src.value = await readFile(file); convert(); }
+    catch (e) { alert("Could not read that file: " + e.message); }
+  }
+
+  $("btnPaste").onclick = async () => {
+    try { src.value = await navigator.clipboard.readText(); convert(); }
+    catch (e) { alert("The browser blocked clipboard access. Click in the box and press Ctrl+V instead."); }
+  };
+  $("btnClear").onclick = () => { src.value = ""; convert(); };
+  $("fileText").onchange = e => { if (e.target.files[0]) loadIntoSource(e.target.files[0]); e.target.value = ""; };
+
+  $("fileExisting").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try {
+      existing = fromJson(await readFile(f));
+      $("optMerge").disabled = false; $("optMerge").checked = true;
+      $("mergeInfo").textContent = `${f.name}: ${existing.length} gifts`;
+    } catch (err) {
+      existing = null; $("optMerge").disabled = true; $("optMerge").checked = false;
+      $("mergeInfo").textContent = "Could not read that file as a gift list";
+    }
+    convert();
+  };
+
+  // drag & drop a file onto the text box
+  ["dragenter", "dragover"].forEach(ev => src.addEventListener(ev, e => { e.preventDefault(); src.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(ev => src.addEventListener(ev, e => { e.preventDefault(); src.classList.remove("drag"); }));
+  src.addEventListener("drop", e => { if (e.dataTransfer.files[0]) loadIntoSource(e.dataTransfer.files[0]); });
+
+  $("btnCopy").onclick = async () => {
+    if (!current.length) return;
+    const text = giftsToJson(current);
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { out.select(); document.execCommand("copy"); }
+    status.textContent = "JSON copied to clipboard";
+  };
+
+  $("btnDownload").onclick = () => {
+    if (!current.length) { alert("Paste some gifts first."); return; }
+    const blob = new Blob([giftsToJson(current)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gifts.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    status.textContent = `Downloaded gifts.json (${current.length} gifts)`;
+  };
+
+  src.addEventListener("input", schedule);
+  ["optDedupe", "optSort", "optZero", "optMerge"].forEach(id => $(id).addEventListener("change", convert));
+  $("optStrip").addEventListener("input", schedule);
+  convert();
+}
+
+if (typeof module !== "undefined") module.exports = { parseGiftText, tidyGifts, mergeGifts, giftsToJson, fromJson };
+</script>
+</body>
+</html>
