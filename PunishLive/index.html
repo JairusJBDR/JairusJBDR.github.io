@@ -439,7 +439,7 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
 <div class="c2"><h5>Create new rule</h5><div class="frm">
 <label>Trigger<select id="nrt"><option>Gift: Doughnut</option><option>Chat: !freeze</option><option>Likes: 500</option><option>Follows: 10</option><option>Key press: F</option></select></label>
 <label>Punishment<select id="nrp"><option>Disable Cursor</option><option>Flashbang</option><option>Laggy Keys</option><option>Press and Hold</option></select></label>
-<label>Alert sound<select><option>None</option><option>airhorn.mp3</option><option>boom.mp3</option></select><small>Pro: plays on top of the punishment</small></label>
+<label>Alert sound<select id="alertsnd"><option>None</option><option>airhorn.mp3</option><option>boom.mp3</option><option>buzzer.mp3</option><option>flashbang.mp3</option><option>funzies-coin.mp3</option><option>gift-ding.mp3</option><option>jackpot-777.mp3</option><option>whoosh.mp3</option></select><small>Pro: plays on top of the punishment</small></label>
 <button type="button" class="save" id="nrs">Save rule</button></div></div>
 </div></div></div>
 
@@ -657,6 +657,31 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
 </div>
 
 <script>
+/* PunishLive sound effects: mp3 files live in the same folder as this page */
+window.PLSFX=(function(){
+  var FILES={airhorn:"airhorn.mp3",boom:"boom.mp3",buzzer:"buzzer.mp3",flashbang:"flashbang.mp3",coin:"funzies-coin.mp3",ding:"gift-ding.mp3",jackpot:"jackpot-777.mp3",whoosh:"whoosh.mp3"};
+  var cache={},muted=false;
+  function load(k){if(!cache[k]){try{var a=new Audio(FILES[k]);a.preload="auto";cache[k]=a}catch(e){}}return cache[k]}
+  function play(k){
+    if(muted||!FILES[k])return;
+    var a=load(k);if(!a)return;
+    try{var c=a.cloneNode(true);c.volume=1;var pr=c.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+  }
+  function preload(){Object.keys(FILES).forEach(load)}
+  function setMuted(m){muted=!!m}
+  document.addEventListener("DOMContentLoaded",function(){
+    preload();
+    var sp=[].slice.call(document.querySelectorAll(".ctl span")).filter(function(x){return /^Sound:/.test(x.textContent)})[0];
+    if(sp){sp.style.cursor="pointer";sp.tabIndex=0;sp.setAttribute("role","button");
+      function tg(){muted=!muted;sp.textContent="Sound: "+(muted?"off":"on");if(!muted)play("ding")}
+      sp.addEventListener("click",tg);sp.addEventListener("keydown",function(e){if(e.key=="Enter"||e.key==" "){e.preventDefault();tg()}})}
+    var sel=document.getElementById("alertsnd");
+    if(sel)sel.addEventListener("change",function(){var v=sel.value.replace(".mp3","");for(var k in FILES)if(FILES[k]==sel.value)play(k)});
+  });
+  return {play:play,setMuted:setMuted,files:FILES};
+})();
+</script>
+<script>
 (function(){
   var KOFI = "https://ko-fi.com/";   /* put your Ko-fi page link here, for example https://ko-fi.com/yourname */
   Array.prototype.forEach.call(document.querySelectorAll("[data-kofi]"), function(a){ a.href = KOFI; });
@@ -864,14 +889,15 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
 
   /* flashbang (only when pressed) */
   var fl=$("fl");
-  $("flbtn").addEventListener("click",function(){fl.style.transition="none";fl.style.opacity=rm?.3:1;void fl.offsetWidth;
+  $("flbtn").addEventListener("click",function(){PLSFX.play("flashbang");fl.style.transition="none";fl.style.opacity=rm?.3:1;void fl.offsetWidth;
     later(function(){fl.style.transition="opacity 1.2s ease-out";fl.style.opacity=0},rm?200:250)});
 
   /* soundboard */
   var wave=$("wave"),snm=$("snm"),pads=$("pads");
   for(var q=0;q<9;q++){var i1=document.createElement("i");i1.style.animationDelay=(q*.07)+"s";wave.appendChild(i1)}
-  function playS(n){wave.classList.add("on");snm.textContent="Playing: "+n;later(function(){wave.classList.remove("on");snm.textContent="\u00a0"},1300)}
-  ["Vine boom","Airhorn","Sad trombone"].forEach(function(n){var b=document.createElement("button");b.type="button";b.textContent=n;b.addEventListener("click",function(){playS(n)});pads.appendChild(b)});
+  var SMAP={"Vine boom":"boom","Airhorn":"airhorn","Buzzer":"buzzer","Whoosh":"whoosh"};
+  function playS(n,silent){if(!silent)PLSFX.play(SMAP[n]);wave.classList.add("on");snm.textContent="Playing: "+n;later(function(){wave.classList.remove("on");snm.textContent="\u00a0"},1300)}
+  ["Vine boom","Airhorn","Buzzer","Whoosh"].forEach(function(n){var b=document.createElement("button");b.type="button";b.textContent=n;b.addEventListener("click",function(){playS(n)});pads.appendChild(b)});
 
   /* compiled */
   var CR=[["Reversed Cursor","12s"],["Disable Keys","8s"],["Flashbang",""],["Soundboard",""]],cmp=$("cmp"),crow=CR.map(function(x){var d=document.createElement("div");d.className="cr";d.style.marginTop="6px";var a=document.createElement("span");a.textContent=x[0];var b=document.createElement("span");b.textContent=x[1];d.appendChild(a);d.appendChild(b);cmp.appendChild(d);return d});
@@ -890,7 +916,7 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
     var k=m[1];
     if(k=="keys"){iv=setInterval(function(){if(vis)press("WASD"[rnd(0,3)])},1500)}
     else if(k=="popup"){openPop();iv=setInterval(function(){if(vis)openPop()},3800)}
-    else if(k=="sound"){iv=setInterval(function(){if(vis)playS(["Vine boom","Airhorn","Sad trombone"][rnd(0,2)])},3000)}
+    else if(k=="sound"){iv=setInterval(function(){if(vis)playS(["Vine boom","Airhorn","Buzzer","Whoosh"][rnd(0,3)],true)},3000)}
     else if(k=="compiled"){spin();iv=setInterval(function(){if(vis)spin()},3500)}
     else if(k=="reset"){fill();iv=setInterval(function(){if(vis){clr()}},5200)}}
   M.forEach(function(m,i){var b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.textContent=m[0];
@@ -932,7 +958,7 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
     return {v:v,t:t,p:p}}
   function cooldown(n){btn.disabled=true;btn.textContent="Roll again in "+n+"s";if(n<=0){btn.disabled=false;btn.textContent="Type !roll";return}setTimeout(function(){cooldown(n-1)},1000)}
   btn.addEventListener("click",function(){if(busy||btn.disabled)return;busy=true;btn.disabled=true;res.innerHTML="&nbsp;";var o=outcome();
-    function done(){rs.forEach(function(r,i){r.textContent=o.v[i]});reels.classList.remove("spin");pts+=o.p;res.textContent=o.t+", +"+o.p+(o.p==1?" point":" points");say("You","rolled "+o.t+", +"+o.p+" pts");busy=false;sync();cooldown(4)}
+    function done(){rs.forEach(function(r,i){r.textContent=o.v[i]});reels.classList.remove("spin");PLSFX.play(o.p==700?"jackpot":"coin");pts+=o.p;res.textContent=o.t+", +"+o.p+(o.p==1?" point":" points");say("You","rolled "+o.t+", +"+o.p+" pts");busy=false;sync();cooldown(4)}
     if(rm){done();return}
     var stop=[600,950,1300],t0=Date.now();reels.classList.add("spin");
     var t=setInterval(function(){var el=Date.now()-t0;rs.forEach(function(r,i){r.textContent=el<stop[i]?rnd(1,7):o.v[i]});if(el>=stop[2]){clearInterval(t);done()}},70)});
@@ -1086,6 +1112,7 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
     raf=requestAnimationFrame(loop);
   }
   function doFlash(){
+    PLSFX.play("flashbang");
     flash.style.transition="none";flash.style.opacity=rm?.25:1;void flash.offsetWidth;
     setTimeout(function(){flash.style.transition="opacity 1.4s ease-out";flash.style.opacity=0},rm?200:220);
   }
@@ -1102,15 +1129,17 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
     var c=C[key];
     if(!key){log("",'Type a command first, like !drunk.',true);inp.focus();return}
     if(FZ[key]){var f=FZ[key];log("You",key);
-      if(f=="roll"){var a=Math.ceil(Math.random()*7),b=Math.ceil(Math.random()*7),d=Math.ceil(Math.random()*7),pts=(a==7&&b==7&&d==7)?700:(a==b&&b==d)?100:(a==b||b==d||a==d)?10:1;
+      if(f=="roll"){PLSFX.play("coin");var a=Math.ceil(Math.random()*7),b=Math.ceil(Math.random()*7),d=Math.ceil(Math.random()*7),pts=(a==7&&b==7&&d==7)?700:(a==b&&b==d)?100:(a==b||b==d||a==d)?10:1;
         log("","That is Funzies. You rolled "+a+" "+b+" "+d+" and won "+pts+" point"+(pts==1?"":"s")+". Viewers spend points in your shop.",true)}
       else log("","That is Funzies. Viewers earn points with !roll and spend them in your shop, and see them on the points page.",true);
       return}
     if(!c){log("",'Not a command. Try !reverse, !drunk, !freeze, !flash or !reset. Or !roll for Funzies.',true);return}
     var by=via=="gift"?"from your gift":"from your chat";
+    if(via=="gift")PLSFX.play("ding");
     if(via=="gift")log("You","sent "+label+" → "+c[0]);else log("You",key+" → "+(c[2]=="reset"?"cleared":c[0]));
     if(c[2]=="reset"){stopFx();clearTimeout(hideT);hideCard();return}
     if(c[2]=="flash"){doFlash();if(!cur){showCard(c[0],by,0);clearTimeout(hideT);hideT=setTimeout(hideCard,2600)}return}
+    PLSFX.play(c[2]=="freeze"?"buzzer":"whoosh");
     start(c,by);
   }
   var dock=$("dockbtn"),box=$("dockbox"),inp=$("dcmd");
@@ -1138,7 +1167,7 @@ body.sway main{animation:sway 1.4s ease-in-out infinite}@keyframes sway{50%{tran
   var rt=$("rt"),msg=$("rtmsg"),cnt=$("rcount"),mt=0;
   function say(t){msg.textContent=t;clearTimeout(mt);mt=setTimeout(function(){msg.textContent=""},2600)}
   rt.addEventListener("click",function(e){var t=e.target;
-    if(t.classList.contains("tst")){var row=t.parentNode;row.classList.add("fire");setTimeout(function(){row.classList.remove("fire")},900);say("Playtest: "+row.children[1].textContent+" for "+row.children[2].textContent+". Nothing happens to you here.")}
+    if(t.classList.contains("tst")){var row=t.parentNode;row.classList.add("fire");setTimeout(function(){row.classList.remove("fire")},900);PLSFX.play(/Soundboard/.test(row.children[1].textContent)?"boom":/Flashbang/.test(row.children[1].textContent)?"flashbang":"whoosh");say("Playtest: "+row.children[1].textContent+" for "+row.children[2].textContent+". Nothing happens to you here.")}
     else if(t.classList.contains("sw")){t.classList.toggle("on")}});
   /* save rule */
   var n=4,add=$("nrs");
