@@ -251,12 +251,20 @@ function parseGiftText(text, words = []) {
     if (mn && /\d/.test(mn[1])) line = mn[1];
     return line.replace(/^[| ]+|[| ]+$/g, "");
   };
-  const nextIsCoinLine = i => {                    // is the next real line only a number?
+  const nextLine = i => {                          // next real (non-empty) line after i
     for (let j = i + 1; j < lines.length; j++) {
       const l = normalise(lines[j]);
-      if (l) return RE_NUMONLY.test(l);
+      if (l) return l;
     }
-    return false;
+    return "";
+  };
+  // the line is only a name when a coin line follows, or when the name is simply written again
+  // ("LIVE FEST 26" / "LIVE FEST 26" / "1"), so a trailing number like 26 is never read as coins
+  const nameFollows = (i, line) => {
+    const next = nextLine(i);
+    if (!next) return false;
+    if (RE_NUMONLY.test(next)) return true;
+    return sameGift(line, next);
   };
   lines.forEach((raw, i) => {
     const line = normalise(raw);
@@ -277,7 +285,7 @@ function parseGiftText(text, words = []) {
     }
 
     // "LIVE FEST 26" + a coin line below: the 26 belongs to the NAME, so keep the whole line as the name
-    const keepAsName = !hasExplicitCoins(line) && nextIsCoinLine(i);
+    const keepAsName = !hasExplicitCoins(line) && nameFollows(i, line);
     const parsed = keepAsName ? null : parseSingle(line);
     if (parsed) { flushPending(); gifts.push(parsed); return; }
 
