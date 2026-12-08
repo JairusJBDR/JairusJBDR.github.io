@@ -49,6 +49,9 @@
   }
   textarea.drag { outline: 2px dashed var(--accent); }
   #warn { height: auto; min-height: 56px; max-height: 120px; color: var(--warn); font-family: inherit; white-space: pre-wrap; resize: none; }
+  .note { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e0c36a;
+          background: #fff3cd; color: #5a4500; font-size: 14px; }
+  .note b { font-weight: 700; }
   .bottom { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; }
   #status { color: var(--muted); }
   input[type="file"] { display: none; }
@@ -88,14 +91,21 @@
       <textarea id="src" spellcheck="false" placeholder="Paste your gift list here…"></textarea>
     </div>
     <div class="pane">
-      <h2>gifts.json preview</h2>
-      <textarea id="out" readonly spellcheck="false"></textarea>
+      <h2>gifts.json preview (you can edit it: Copy and Download use what you see here)</h2>
+      <textarea id="out" spellcheck="false"></textarea>
     </div>
   </div>
 
   <div class="pane" style="margin-top:12px">
     <h2>Heads-up</h2>
     <textarea id="warn" readonly></textarea>
+  </div>
+
+  <div class="note" id="giftNote">
+    <b>Important:</b> every gift name must be written <b>exactly</b> like the name TikTok uses for that gift
+    (same spelling, spaces and numbers, e.g. "LIVE FEST 26"). If a name is different, rules for that gift will
+    <b>not</b> fire in the app. After you import the file in PunishLive, check your gift list for any name that
+    doesn't match TikTok.
   </div>
 
   <div class="bottom">
@@ -202,6 +212,15 @@ function stripWords(line, words) {
   return line.replace(/\s{2,}/g, " ").trim();
 }
 
+/* true when the line spells its coins out ("Rose (1)", "Rose - 1", "Rose: 1", "Rose 1,088") */
+function hasExplicitCoins(line) {
+  for (const pat of PATTERNS.slice(0, 3)) {
+    const m = line.match(pat);
+    if (m && cleanName(m[1]) && toInt(m[2]) !== null && !RE_NUMONLY.test(cleanName(m[1]))) return true;
+  }
+  return false;
+}
+
 function parseGiftText(text, words = []) {
   words = words.map(w => w.trim()).filter(Boolean);
   text = text.trim();
@@ -222,16 +241,25 @@ function parseGiftText(text, words = []) {
   };
 
   const lines = text.split(/\r?\n/);
-  lines.forEach((raw, i) => {
+  const normalise = raw => {                       // the same clean-up for every line (also used to peek ahead)
     let line = raw.replace(/\u00a0/g, " ").trim();
     if (words.length) line = stripWords(line, words);
-    if (!line || RE_MD_RULE.test(line)) return;
-    if (RE_HEADER.test(line.replace(/^\|+|\|+$/g, "").trim())) return;
-
+    if (!line || RE_MD_RULE.test(line)) return "";
+    if (RE_HEADER.test(line.replace(/^\|+|\|+$/g, "").trim())) return "";
     line = line.replace(RE_BULLET, "");
     const mn = line.match(RE_NUMBERED);
     if (mn && /\d/.test(mn[1])) line = mn[1];
-    line = line.replace(/^[| ]+|[| ]+$/g, "");
+    return line.replace(/^[| ]+|[| ]+$/g, "");
+  };
+  const nextIsCoinLine = i => {                    // is the next real line only a number?
+    for (let j = i + 1; j < lines.length; j++) {
+      const l = normalise(lines[j]);
+      if (l) return RE_NUMONLY.test(l);
+    }
+    return false;
+  };
+  lines.forEach((raw, i) => {
+    const line = normalise(raw);
     if (!line) return;
 
     // several gifts on one line: "Rose (1), TikTok (1), GG (1)"
@@ -248,7 +276,9 @@ function parseGiftText(text, words = []) {
       return;
     }
 
-    const parsed = parseSingle(line);
+    // "LIVE FEST 26" + a coin line below: the 26 belongs to the NAME, so keep the whole line as the name
+    const keepAsName = !hasExplicitCoins(line) && nextIsCoinLine(i);
+    const parsed = keepAsName ? null : parseSingle(line);
     if (parsed) { flushPending(); gifts.push(parsed); return; }
 
     // name only (coins may follow on the next line)
@@ -340,6 +370,7 @@ if (typeof document !== "undefined") {
     current = gifts;
 
     out.value = gifts.length ? giftsToJson(gifts) : "";
+    out.style.outline = "";
     const shown = warnings.slice(0, 60).map(w => "• " + w);
     if (warnings.length > 60) shown.push(`…and ${warnings.length - 60} more`);
     warn.value = shown.join("\n");
@@ -398,7 +429,7 @@ if (typeof document !== "undefined") {
     const text = giftsToJson(current);
     try { await navigator.clipboard.writeText(text); }
     catch (e) { out.select(); document.execCommand("copy"); }
-    status.textContent = "JSON copied to clipboard";
+    status.textContent = "JSON copied. Reminder: gift names must match TikTok's names exactly.";
   };
 
   $("btnDownload").onclick = () => {
@@ -409,8 +440,22 @@ if (typeof document !== "undefined") {
     a.download = "gifts.json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    status.textContent = `Downloaded gifts.json (${current.length} gifts)`;
+    status.textContent = `Downloaded gifts.json (${current.length} gifts). Reminder: gift names must match TikTok's names exactly.`;
   };
+
+  // editing the preview by hand: keep the last valid list for Copy / Download
+  out.addEventListener("input", () => {
+    clearTimeout(timer);
+    try {
+      const edited = fromJson(out.value);
+      current = edited;
+      out.style.outline = "";
+      status.textContent = `${edited.length} gifts (edited by hand)`;
+    } catch (e) {
+      out.style.outline = "2px solid #d9534f";
+      status.textContent = "The JSON on the right has a mistake - Copy / Download still use the last good version";
+    }
+  });
 
   src.addEventListener("input", schedule);
   ["optDedupe", "optSort", "optZero", "optMerge"].forEach(id => $(id).addEventListener("change", convert));
