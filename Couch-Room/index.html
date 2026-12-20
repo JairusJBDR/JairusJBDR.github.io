@@ -472,8 +472,10 @@ $("chatBtn").onclick = () => {
   c.classList.toggle("hidden");
   const open = !c.classList.contains("hidden");
   $("chatBtn").classList.toggle("on", open);
-  if(open){ unread = 0; $("unread").classList.add("hidden"); $("log").scrollTop = $("log").scrollHeight; hideToast(); }
+  if(open){ unread = 0; $("unread").classList.add("hidden"); $("log").scrollTop = $("log").scrollHeight; hideToast(); if(mq.matches) setTimeout(scrollToStage, 50); }
 };
+/* phone: scroll so the video is at the top and the chat box fills the rest of the screen */
+function scrollToStage(){ window.scrollTo(0, $("stage").getBoundingClientRect().top + window.scrollY); }
 
 /* floating chat window (desktop) */
 const chatEl = $("chat");
@@ -547,7 +549,7 @@ if(window.visualViewport){
 }
 $("chatIn").addEventListener("focus", () => {
   if(!mq.matches) return;
-  setTimeout(() => { window.scrollTo(0, $("stage").getBoundingClientRect().top + window.scrollY); pinVideo(); }, 250);
+  setTimeout(() => { scrollToStage(); pinVideo(); }, 250);
 });
 
 /* auto-hide the control bar in fullscreen */
