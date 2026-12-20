@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#120b12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root{
@@ -19,13 +19,13 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:radial-gradient(ellipse 100% 55% at 15% -10%,#6b1f45 0%,rgba(18,11,18,0) 70%),radial-gradient(ellipse 80% 50% at 100% 100%,rgba(255,184,77,.16) 0%,rgba(18,11,18,0) 70%),var(--bg);background-attachment:fixed;color:var(--text);font-family:Figtree,system-ui,sans-serif;line-height:1.5}
-h1,h2{font-family:"Bebas Neue",Figtree,sans-serif;margin:0;font-weight:400;letter-spacing:.02em}
+h1,h2{font-family:Figtree,system-ui,sans-serif;margin:0;font-weight:800;letter-spacing:-.02em}
 button,input{font:inherit}
 .hidden{display:none!important}
 
 /* Top bar: floating pill */
 .nav{position:sticky;top:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1160px;margin:12px auto 0;padding:8px 10px 8px 22px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px}
-.logo{font-family:"Bebas Neue",sans-serif;font-size:1.9rem;letter-spacing:.08em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.logo{font-family:Figtree,sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-.01em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
 .profile{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:999px;padding:4px 16px 4px 4px;border:1px solid var(--line)}
 .avatar{position:relative;width:38px;height:38px;padding:0;border-radius:50%;background:var(--grad);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:1.05rem;text-transform:uppercase;overflow:hidden;flex:none}
 .avatar:hover{background:var(--grad)}
@@ -49,12 +49,12 @@ button.ghost:hover{background:rgba(255,255,255,.18)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
 input[type=text],input:not([type]){width:100%;background:rgba(0,0,0,.3);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
-input.code{font-family:"Bebas Neue",sans-serif;font-size:2.2rem;letter-spacing:.35em;text-transform:uppercase;text-align:center;padding:8px 14px 8px 28px}
+input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:10px 14px 10px 28px}
 
 /* Landing */
 .gate{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:clamp(28px,6vw,72px) 0 20px}
 @media(max-width:860px){.gate{grid-template-columns:1fr;gap:28px}}
-.hero h1{font-size:clamp(3.4rem,9vw,6.4rem);line-height:.92;letter-spacing:.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 22px rgba(255,90,95,.3))}
+.hero h1{font-size:clamp(2.1rem,6vw,3.6rem);line-height:1.08;letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 22px rgba(255,90,95,.3))}
 .hero .lead{font-size:1.1rem;color:var(--muted);max-width:44ch;margin:18px 0 22px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:.88rem;color:var(--muted)}
@@ -64,7 +64,7 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2.2rem;letter-spacing:.
 .seg button{background:transparent;color:var(--muted);padding:10px 12px}
 .seg button:hover{background:rgba(255,255,255,.06)}
 .seg button.on{background:var(--grad);color:var(--ink)}
-.pane h2{font-size:2.3rem;margin-bottom:4px}
+.pane h2{font-size:1.5rem;margin-bottom:4px}
 .pane p{color:var(--muted);margin:0 0 18px}
 .pane .go{width:100%;padding:14px}
 .joinRow{display:flex;flex-direction:column;gap:8px}
@@ -75,7 +75,7 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2.2rem;letter-spacing:.
 .room-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .ticket{background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,184,77,.7);color:var(--text);border-radius:16px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:14px}
 .ticket small{display:block;font-weight:600;color:var(--muted);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;line-height:1.1}
-.ticket strong{font-family:"Bebas Neue",sans-serif;font-size:2.3rem;font-weight:400;letter-spacing:.22em;line-height:1;color:var(--accent2)}
+.ticket strong{font-size:1.5rem;font-weight:800;letter-spacing:.16em;line-height:1.1;color:var(--accent2)}
 .ticket button{padding:9px 18px}
 .status{color:var(--muted);margin:0}
 .status b{color:var(--text)}
@@ -152,6 +152,29 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2.2rem;letter-spacing:.
 .sites input{margin:0;border-radius:999px}
 .msg{margin-top:12px;color:#ff8a8f}
 .tip{margin-top:18px;color:var(--muted);font-size:.9rem;max-width:72ch}
+
+/* Phone-first room */
+@media(max-width:800px){
+  body.inroom .nav{display:none}
+  body.inroom main{padding:0 0 20px}
+  body.inroom #room{padding-top:0}
+  body.inroom .room-head{padding:10px 14px;margin-bottom:0;gap:8px}
+  body.inroom .ticket{padding:3px 4px 3px 12px;border-radius:12px}
+  body.inroom .ticket strong{font-size:1.25rem}
+  body.inroom .ticket small{font-size:.62rem}
+  body.inroom .ticket button,body.inroom .room-head>button{padding:8px 14px;font-size:.85rem}
+  body.inroom .screen{border-radius:0;border-width:1px 0;box-shadow:none}
+  body.inroom .chat{border-radius:0;border-width:1px 0 0;margin-top:0;height:calc(100dvh - 56.25vw - 88px);min-height:200px;background:rgba(22,13,24,.55)}
+  body.inroom .tools{margin:12px 14px 0}
+  body.inroom .tip,body.inroom .msg{margin-left:14px;margin-right:14px}
+  #chatBtn{display:none}
+  .player:fullscreen #chatBtn,.player.pseudo #chatBtn{display:inline-block}
+  .bar{left:6px;right:6px;bottom:6px;transform:none;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+  .bar::-webkit-scrollbar{display:none}
+  .bar .spacer{display:none}
+  .bar button{padding:8px 10px;font-size:.8rem;flex:none}
+  .pop{right:0;left:auto}
+}
 </style>
 </head>
 <body>
@@ -275,6 +298,7 @@ const viewers = new Map();      // peerId -> {conn, call, name, paused}
 let guestCount = 0;
 let myPfp = "";
 const pfps = {};                // name -> small data-URL picture
+const mq = window.matchMedia("(max-width:800px)");   // phone layout
 
 function makeCode(){
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -285,6 +309,8 @@ function show(room){
   $("gate").classList.toggle("hidden", room);
   $("nameRow").classList.toggle("hidden", room);
   $("room").classList.toggle("hidden", !room);
+  document.body.classList.toggle("inroom", room);
+  if(room){ initChat(); wake(); }
 }
 function setTab(which){
   const join = which === "join";
@@ -508,12 +534,30 @@ function toggleFull(){
   if(isFull()){
     if(stage.classList.contains("pseudo")) stage.classList.remove("pseudo");
     else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-  } else if(stage.requestFullscreen) stage.requestFullscreen();
+  } else if(stage.requestFullscreen){
+    const r = stage.requestFullscreen();
+    if(r && r.then) r.then(() => { try{ screen.orientation.lock("landscape").catch(() => {}); }catch(e){} }).catch(() => {});
+  }
   else if(stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
   else stage.classList.add("pseudo");   // iPhone Safari fallback
   syncFsBtn();
 }
-function syncFsBtn(){ $("fsBtn").textContent = isFull() ? "Exit fullscreen" : "Fullscreen"; }
+function syncFsBtn(){
+  const full = isFull();
+  $("fsBtn").textContent = full ? "Exit fullscreen" : "Fullscreen";
+  if(!full){ try{ screen.orientation.unlock(); }catch(e){} }
+  if(mq.matches){            // phone: chat sits under the video, and becomes an on-demand overlay in fullscreen
+    const c = $("chat");
+    c.classList.toggle("hidden", full);
+    $("chatBtn").classList.toggle("on", !full);
+    if(!full){ unread = 0; $("unread").classList.add("hidden"); hideToast(); }
+  }
+}
+function initChat(){
+  const open = mq.matches;
+  $("chat").classList.toggle("hidden", !open);
+  $("chatBtn").classList.toggle("on", open);
+}
 $("fsBtn").onclick = toggleFull;
 document.addEventListener("fullscreenchange", syncFsBtn);
 document.addEventListener("webkitfullscreenchange", syncFsBtn);
@@ -525,7 +569,7 @@ function wake(){
   stage.classList.remove("idle");
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if(isFull() && document.activeElement !== $("chatIn")) stage.classList.add("idle");
+    if((isFull() || mq.matches) && document.activeElement !== $("chatIn")) stage.classList.add("idle");
   }, 3000);
 }
 ["mousemove","touchstart","keydown","click"].forEach(ev => stage.addEventListener(ev, wake));
@@ -906,7 +950,7 @@ $("leaveBtn").onclick = () => {
   $("log").innerHTML = "";
   $("unread").classList.add("hidden");
   hideToast(); clearTabUnread();
-  $("chat").classList.add("hidden"); $("chatBtn").classList.remove("on");
+  initChat(); document.body.classList.remove("inroom");
   $("ticket").classList.add("hidden");
   $("hostTools").classList.add("hidden");
   $("hostTip").classList.add("hidden");
