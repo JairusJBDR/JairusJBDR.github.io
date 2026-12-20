@@ -168,12 +168,11 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
   body.inroom .chat{border-radius:0;border-width:1px 0 0;margin-top:0;height:calc(100dvh - 56.25vw - 88px);min-height:200px;background:rgba(22,13,24,.55)}
   body.inroom .tools{margin:12px 14px 0}
   body.inroom .tip,body.inroom .msg{margin-left:14px;margin-right:14px}
-  #chatBtn{display:none}
   .player:fullscreen #chatBtn,.player.pseudo #chatBtn{display:inline-block}
-  .bar{left:6px;right:6px;bottom:6px;transform:none;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+  .bar{left:6px;right:6px;bottom:6px;transform:none;justify-content:space-between;gap:2px;width:auto}
   .bar::-webkit-scrollbar{display:none}
   .bar .spacer{display:none}
-  .bar button{padding:8px 10px;font-size:.8rem;flex:none}
+  .bar button{padding:8px 6px;font-size:.78rem;flex:1 1 auto;min-width:0;text-align:center}
   .pop{right:0;left:auto}
 }
 </style>
@@ -300,6 +299,14 @@ let guestCount = 0;
 let myPfp = "";
 const pfps = {};                // name -> small data-URL picture
 const mq = window.matchMedia("(max-width:800px)");   // phone layout
+function setLabel(btn, long, short){
+  btn.textContent = "";
+  const a = document.createElement("span"); a.className = "long"; a.textContent = long;
+  const b = document.createElement("span"); b.className = "short"; b.textContent = short;
+  btn.append(a, b);
+}
+setLabel($("settingsBtn"), "Smoothing", "Sync");
+setLabel($("fsBtn"), "Fullscreen", "Full");
 
 function makeCode(){
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -375,7 +382,7 @@ function updateStatus(){
 let alertsOn = true;
 try{ alertsOn = localStorage.getItem("cr-alerts") !== "off"; }catch(e){}
 function syncAlertBtn(){
-  $("alertBtn").textContent = alertsOn ? "Popups on" : "Popups off";
+  setLabel($("alertBtn"), alertsOn ? "Popups on" : "Popups off", "Popups");
   $("alertBtn").classList.toggle("on", alertsOn);
   $("alertBtn").setAttribute("aria-pressed", alertsOn);
 }
@@ -498,19 +505,16 @@ function toggleFull(){
 }
 function syncFsBtn(){
   const full = isFull();
-  $("fsBtn").textContent = full ? "Exit fullscreen" : "Fullscreen";
+  setLabel($("fsBtn"), full ? "Exit fullscreen" : "Fullscreen", full ? "Exit" : "Full");
   if(!full){ try{ screen.orientation.unlock(); }catch(e){} }
-  if(mq.matches){            // phone: chat sits under the video, and becomes an on-demand overlay in fullscreen
-    const c = $("chat");
-    c.classList.toggle("hidden", full);
-    $("chatBtn").classList.toggle("on", !full);
-    if(!full){ unread = 0; $("unread").classList.add("hidden"); hideToast(); }
+  if(mq.matches){            // phone: entering or leaving fullscreen starts with the chat closed
+    $("chat").classList.add("hidden");
+    $("chatBtn").classList.remove("on");
   }
 }
 function initChat(){
-  const open = mq.matches;
-  $("chat").classList.toggle("hidden", !open);
-  $("chatBtn").classList.toggle("on", open);
+  $("chat").classList.add("hidden");      // chat stays closed until someone opens it
+  $("chatBtn").classList.remove("on");
 }
 $("fsBtn").onclick = toggleFull;
 document.addEventListener("fullscreenchange", syncFsBtn);
