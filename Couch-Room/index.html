@@ -210,9 +210,9 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
       <button class="ghost hidden" id="stopBtn">Stop sharing</button>
       <label class="qualLabel">Quality
         <select id="qual" aria-label="Video quality">
-          <option value="2500000">Standard</option>
-          <option value="5000000" selected>High</option>
-          <option value="8000000">Max</option>
+          <option value="720,3000000">HD 720p</option>
+          <option value="1080,6000000" selected>Full HD 1080p</option>
+          <option value="1440,10000000">2K HD 1440p</option>
         </select>
       </label>
       <div class="sites">
@@ -220,7 +220,7 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
         <button class="ghost" id="openBtn">Open</button>
       </div>
     </div>
-    <p class="tip hidden" id="hostTip">When the share prompt appears, pick the <b>Chrome Tab</b> option, select the tab with your video, and turn on <b>Share tab audio</b>. Host from Chrome or Edge on a computer, and keep the shared tab's window large (maximized) for a sharper picture. Each viewer uses the quality setting's bandwidth, so lower it if friends buffer. Joiners can use any modern browser, including phones. When someone asks everyone to pause, you get an alert and a beep so you can pause your video.</p>
+    <p class="tip hidden" id="hostTip">When the share prompt appears, pick the <b>Chrome Tab</b> option, select the tab with your video, and turn on <b>Share tab audio</b>. Host from Chrome or Edge on a computer, and keep the shared tab's window large (maximized) for a sharper picture. Full HD uses about 6 Mbps of your upload per viewer and 2K about 10 Mbps, so 4 viewers on 2K needs around 40 Mbps. 2K only helps if your screen is 1440p or bigger. Lower it if friends buffer. Joiners can use any modern browser, including phones. When someone asks everyone to pause, you get an alert and a beep so you can pause your video.</p>
 
     <p class="msg" id="msg" role="alert"></p>
   </section>
@@ -478,10 +478,18 @@ function callViewer(id){
   setTimeout(() => applyQuality(v.call), 1500);
   setTimeout(() => applyQuality(v.call), 4500);
 }
+function qualParts(){
+  const [h, bps] = $("qual").value.split(",").map(Number);
+  return {h, w:Math.round(h*16/9), bps};
+}
+function captureConstraints(){
+  const q = qualParts();
+  return {width:{ideal:q.w, max:q.w}, height:{ideal:q.h, max:q.h}, frameRate:{ideal:30}};
+}
 function applyQuality(call){
   if(!call) return;
   try{
-    const bps = +$("qual").value;
+    const bps = qualParts().bps;
     call.peerConnection.getSenders().forEach(s => {
       if(s.track && s.track.kind === "video"){
         const p = s.getParameters();
@@ -510,7 +518,7 @@ $("shareBtn").onclick = async () => {
     return;
   }
   try{
-    stream = await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30}}, audio:true});
+    stream = await navigator.mediaDevices.getDisplayMedia({video:captureConstraints(), audio:true});
   }catch(e){
     setMsg("Sharing was cancelled. Press “Share a tab” to try again.");
     return;
@@ -538,7 +546,13 @@ function stopSharing(){
   setOverlay("Sharing stopped. Press “Share a tab” to start again.");
 }
 
-$("qual").addEventListener("change", () => viewers.forEach(v => applyQuality(v.call)));
+$("qual").addEventListener("change", () => {
+  if(stream){
+    const vt = stream.getVideoTracks()[0];
+    if(vt) vt.applyConstraints(captureConstraints()).catch(() => {});
+  }
+  viewers.forEach(v => applyQuality(v.call));
+});
 
 $("copyBtn").onclick = async () => {
   const code = $("codeOut").textContent;
