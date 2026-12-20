@@ -4,128 +4,154 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Couch Room – watch together</title>
-<meta name="theme-color" content="#0a0d14">
+<meta name="theme-color" content="#120b12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root{
-  --bg:#0a0d14; --panel:#141a26; --line:#252e40;
-  --text:#ffffff; --muted:#a3adc2; --accent:#1f6bff; --accent-ink:#ffffff;
+  --bg:#120b12; --panel:#1d1320; --line:rgba(255,255,255,.1);
+  --text:#fff7f0; --muted:#c3aab5; --accent:#ff5a5f; --accent2:#ffb84d; --ink:#1a0c14;
   --danger:#e5484d;
+  --glass:rgba(24,14,26,.72);
+  --grad:linear-gradient(110deg,#ff5a5f 10%,#ffb84d 95%);
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:radial-gradient(ellipse 120% 60% at 50% -10%,#0f2b66 0%,rgba(10,13,20,0) 70%),var(--bg);background-attachment:fixed;color:var(--text);font-family:Figtree,system-ui,sans-serif;line-height:1.5}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse 100% 55% at 15% -10%,#6b1f45 0%,rgba(18,11,18,0) 70%),radial-gradient(ellipse 80% 50% at 100% 100%,rgba(255,184,77,.16) 0%,rgba(18,11,18,0) 70%),var(--bg);background-attachment:fixed;color:var(--text);font-family:Figtree,system-ui,sans-serif;line-height:1.5}
 h1,h2{font-family:"Bebas Neue",Figtree,sans-serif;margin:0;font-weight:400;letter-spacing:.02em}
-h1{font-size:clamp(3rem,9vw,5.5rem);line-height:.95;color:var(--accent);letter-spacing:.04em;text-shadow:0 2px 24px rgba(31,107,255,.45)}
-.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(14px,env(safe-area-inset-top)) 28px 14px;background:linear-gradient(rgba(10,13,20,.95),rgba(10,13,20,.6));backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06)}
-.logo{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.06em;color:var(--accent);text-shadow:0 2px 18px rgba(31,107,255,.5);line-height:1}
-.profile{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:999px;padding:4px 18px 4px 4px;border:1px solid rgba(255,255,255,.1)}
-.avatar{position:relative;width:40px;height:40px;padding:0;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:700;font-size:1.1rem;text-transform:uppercase;overflow:hidden;flex:none}
+button,input{font:inherit}
+.hidden{display:none!important}
+
+/* Top bar: floating pill */
+.nav{position:sticky;top:12px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1160px;margin:12px auto 0;padding:8px 10px 8px 22px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px}
+.logo{font-family:"Bebas Neue",sans-serif;font-size:1.9rem;letter-spacing:.08em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.profile{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:999px;padding:4px 16px 4px 4px;border:1px solid var(--line)}
+.avatar{position:relative;width:38px;height:38px;padding:0;border-radius:50%;background:var(--grad);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:1.05rem;text-transform:uppercase;overflow:hidden;flex:none}
+.avatar:hover{background:var(--grad)}
 .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.avatar::after{content:"+";position:absolute;right:0;bottom:0;width:15px;height:15px;border-radius:50%;background:#fff;color:var(--accent);font-size:.8rem;line-height:15px;text-align:center;opacity:0;transition:opacity .15s}
+.avatar::after{content:"+";position:absolute;right:0;bottom:0;width:15px;height:15px;border-radius:50%;background:#fff;color:#ff5a5f;font-size:.8rem;line-height:15px;text-align:center;opacity:0;transition:opacity .15s}
 .avatar:hover::after,.avatar:focus-visible::after{opacity:1}
 .nameBox{display:flex;align-items:center}
 .nameBox label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .profile .nameBox input[type=text]{margin:0;width:120px;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:4px 0;color:var(--text);font-weight:600;font-size:1rem;transition:border-color .15s}
 .profile .nameBox input[type=text]::placeholder{color:var(--muted);font-weight:400}
 .profile .nameBox input[type=text]:hover{border-bottom-color:rgba(255,255,255,.2)}
-.profile .nameBox input[type=text]:focus-visible{outline:0;border-bottom-color:var(--accent)}
-.hero{padding:clamp(36px,9vw,90px) 0 28px}
-.hero h1{max-width:12ch}
-.hero .lead{font-size:1.1rem;margin-top:18px}
-.ico{width:44px;height:44px;color:var(--accent);margin-bottom:14px}
-.joinRow{display:flex;gap:10px}
-.joinRow input{margin:0;flex:1;min-width:0}
-main{max-width:960px;margin:0 auto;padding:0 20px 48px}
-@media(max-width:640px){.nav{padding-left:16px;padding-right:16px}.profile .nameBox input[type=text]{width:84px}}
-.lead{color:var(--muted);max-width:52ch;margin:14px 0 20px}
-#room{padding-top:24px}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:640px){.choices{grid-template-columns:1fr}}
-.card{background:linear-gradient(160deg,#18233a 0%,var(--panel) 60%);border:1px solid var(--line);border-radius:6px;padding:26px;transition:transform .2s,border-color .2s}
-.card:hover{transform:scale(1.02);border-color:var(--accent)}
-.card h2{font-size:2rem;margin-bottom:6px}
-.card p{color:var(--muted);margin:0 0 16px}
-button,input{font:inherit}
-button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;padding:12px 22px;font-weight:700;cursor:pointer;transition:background .15s}
-button:hover{background:#3d84ff}
-button.ghost{background:rgba(109,125,153,.35);color:var(--text);border:0}
-button.ghost:hover{background:rgba(109,125,153,.55)}
+.profile .nameBox input[type=text]:focus-visible{outline:0;border-bottom-color:var(--accent2)}
+main{max-width:1160px;margin:0 auto;padding:0 20px 56px}
+
+/* Buttons & inputs */
+button{background:var(--accent);color:var(--ink);border:0;border-radius:999px;padding:12px 24px;font-weight:700;cursor:pointer;transition:background .15s,transform .1s}
+button:hover{background:#ff7a7e}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.1);color:var(--text)}
+button.ghost:hover{background:rgba(255,255,255,.18)}
 button:disabled{opacity:.5;cursor:not-allowed}
-button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-input[type=text],input:not([type]){width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin-bottom:12px}
-input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3em;text-transform:uppercase;text-align:center}
-.hidden{display:none!important}
-.room-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
-.ticket{background:var(--accent);color:#fff;border-radius:6px;padding:10px 20px;display:flex;align-items:center;gap:14px}
-.ticket small{display:block;font-weight:600;opacity:.75}
-.ticket strong{font-family:"Bebas Neue",sans-serif;font-size:2.6rem;font-weight:400;letter-spacing:.2em;line-height:1}
-.ticket button{background:rgba(0,0,0,.35);color:#fff}
-.ticket button:hover{background:rgba(0,0,0,.5)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input[type=text],input:not([type]){width:100%;background:rgba(0,0,0,.3);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+input.code{font-family:"Bebas Neue",sans-serif;font-size:2.2rem;letter-spacing:.35em;text-transform:uppercase;text-align:center;padding:8px 14px 8px 28px}
+
+/* Landing */
+.gate{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:clamp(28px,6vw,72px) 0 20px}
+@media(max-width:860px){.gate{grid-template-columns:1fr;gap:28px}}
+.hero h1{font-size:clamp(3.4rem,9vw,6.4rem);line-height:.92;letter-spacing:.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 22px rgba(255,90,95,.3))}
+.hero .lead{font-size:1.1rem;color:var(--muted);max-width:44ch;margin:18px 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:.88rem;color:var(--muted)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--accent2);display:inline-block}
+.panel{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.35);border-radius:999px;padding:4px;margin-bottom:22px}
+.seg button{background:transparent;color:var(--muted);padding:10px 12px}
+.seg button:hover{background:rgba(255,255,255,.06)}
+.seg button.on{background:var(--grad);color:var(--ink)}
+.pane h2{font-size:2.3rem;margin-bottom:4px}
+.pane p{color:var(--muted);margin:0 0 18px}
+.pane .go{width:100%;padding:14px}
+.joinRow{display:flex;flex-direction:column;gap:8px}
+.joinRow input{margin:0}
+
+/* Room header */
+#room{padding-top:22px}
+.room-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.ticket{background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,184,77,.7);color:var(--text);border-radius:16px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:14px}
+.ticket small{display:block;font-weight:600;color:var(--muted);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;line-height:1.1}
+.ticket strong{font-family:"Bebas Neue",sans-serif;font-size:2.3rem;font-weight:400;letter-spacing:.22em;line-height:1;color:var(--accent2)}
+.ticket button{padding:9px 18px}
 .status{color:var(--muted);margin:0}
 .status b{color:var(--text)}
 
 /* Stage */
-.player{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
-.player.nochat{grid-template-columns:minmax(0,1fr)}
-.screen{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line)}
+.player{position:relative}
+.screen{position:relative;background:#000;border-radius:20px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line);box-shadow:0 24px 80px rgba(0,0,0,.55)}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000}
 .player:fullscreen,.player.pseudo{display:block;width:100vw;height:100vh;background:#000}
 .player.pseudo{position:fixed;inset:0;z-index:50}
-.player:fullscreen .screen,.player.pseudo .screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(10,13,20,.9);z-index:2}
-.overlay p{max-width:36ch;color:var(--muted)}
-.bar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:6px;align-items:center;padding:22px 8px 8px;background:linear-gradient(transparent,rgba(0,0,0,.75));transition:opacity .25s}
-.bar button{padding:6px 12px;font-size:.85rem;white-space:nowrap;background:rgba(40,50,70,.85);color:var(--text);border:0}
-.bar button.on{background:var(--accent);color:#fff}
-.bar .spacer{flex:1}
+.player:fullscreen .screen,.player.pseudo .screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,rgba(107,31,69,.55),rgba(18,11,18,.95) 70%);z-index:2}
+.overlay p{max-width:34ch;color:var(--text);font-size:1.1rem;margin:0}
+
+/* Floating control pill */
+.bar{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;z-index:4;display:flex;gap:6px;align-items:center;padding:6px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;transition:opacity .25s;max-width:calc(100% - 16px)}
+.bar button{padding:8px 14px;font-size:.85rem;white-space:nowrap;background:transparent;color:var(--text);border:0}
+.bar button:hover{background:rgba(255,255,255,.12)}
+.bar button.on{background:var(--accent);color:var(--ink)}
+.bar .spacer{width:1px;height:22px;background:rgba(255,255,255,.18);margin:0 2px}
 .bar .short{display:none}
-.pop{position:absolute;right:8px;bottom:46px;z-index:5;background:rgba(10,13,20,.96);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.pop{position:absolute;right:0;bottom:calc(100% + 10px);z-index:5;background:rgba(18,11,18,.96);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .pop label+label{margin-top:10px}
 .pop label{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:10px}
 .pop input[type=range]{width:140px;accent-color:var(--accent)}
 .player.idle .bar{opacity:0}
 .player.idle{cursor:none}
-.badge{background:var(--danger);color:#fff;border-radius:99px;font-size:.75rem;padding:0 7px;margin-left:6px}
+.badge{background:var(--accent2);color:var(--ink);border-radius:99px;font-size:.72rem;padding:0 7px;margin-left:6px;font-weight:700}
 
-/* Chat */
-.chat{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:6px;height:0;min-height:100%;overflow:hidden}
-.player:fullscreen .chat,.player.pseudo .chat{position:absolute;z-index:6;right:12px;top:12px;bottom:70px;width:min(320px,42%);height:auto;min-height:0;background:rgba(10,13,20,.85);backdrop-filter:blur(6px)}
-.chatHead{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);font-weight:600;user-select:none}
-.chatHead button{padding:4px 10px;font-size:.8rem}
+/* Toast */
+.toast{position:absolute;left:14px;top:14px;z-index:7;max-width:min(340px,75%);display:flex;align-items:center;gap:8px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--accent2);border-radius:14px;padding:8px 14px;font-size:.92rem;box-shadow:0 8px 28px rgba(0,0,0,.55);cursor:pointer;animation:toastIn .2s ease-out}
+.toast b{color:var(--accent2)}
+.toast .tt{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-wrap:break-word}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes drawerIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.toast,.chat{animation:none!important}}
+
+/* Chat drawer (sits over the right side of the video) */
+.chat{display:flex;flex-direction:column;position:absolute;z-index:6;right:14px;top:14px;bottom:76px;width:min(340px,calc(100% - 28px));background:rgba(22,13,24,.84);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;overflow:hidden;animation:drawerIn .22s ease-out}
+.chatHead{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 16px;border-bottom:1px solid var(--line);font-weight:700;user-select:none}
+.chatHead button{padding:4px 12px;font-size:.8rem}
 .chat.float .chatHead{cursor:grab;touch-action:none}
 .chat.float .chatHead:active{cursor:grabbing}
-.player.floated{grid-template-columns:minmax(0,1fr)}
-.player .chat.float{position:fixed;z-index:60;right:24px;bottom:24px;top:auto;left:auto;width:340px;height:400px;min-height:240px;min-width:240px;max-width:90vw;max-height:90vh;resize:both;background:rgba(14,20,32,.94);backdrop-filter:blur(8px);box-shadow:0 12px 40px rgba(0,0,0,.6)}
-.chat .log{flex:1;overflow-y:auto;padding:10px 12px;font-size:.92rem;overscroll-behavior:contain}
-.chat .log p{margin:0 0 8px;word-wrap:break-word}
-.pf{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:middle;overflow:hidden;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.player .chat.float{position:fixed;z-index:60;right:24px;bottom:24px;top:auto;left:auto;width:340px;height:400px;min-height:240px;min-width:240px;max-width:90vw;max-height:90vh;resize:both;background:rgba(26,14,28,.95);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.chat .log{flex:1;overflow-y:auto;padding:12px;font-size:.92rem;overscroll-behavior:contain}
+.chat .log p{margin:0 0 8px;word-wrap:break-word;background:rgba(255,255,255,.07);padding:7px 12px;border-radius:14px}
+.pf{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--ink);margin-right:7px;vertical-align:middle;overflow:hidden;font-size:.72rem;font-weight:700;text-transform:uppercase}
 .pf img{width:100%;height:100%;object-fit:cover}
-.chat .log b{color:#5b9bff}
-.chat .log .sys{color:var(--muted);font-style:italic}
-.chat form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
-.chat input{margin:0;padding:9px 10px;flex:1;min-width:0}
-.chat form button{padding:8px 12px}
+.chat .log b{color:var(--accent2)}
+.chat .log .sys{color:var(--muted);font-style:italic;background:none;text-align:center;font-size:.85rem;padding:2px}
+.chat form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.chat input{margin:0;padding:9px 14px;flex:1;min-width:0;border-radius:999px}
+.chat form button{padding:8px 16px}
+.player:fullscreen .chat,.player.pseudo .chat{bottom:76px}
 @media(max-width:800px){
   #floatBtn{display:none}
-  .player{grid-template-columns:minmax(0,1fr)}
-  .chat{height:240px;min-height:0}
+  .chat{position:static;width:auto;height:260px;margin-top:10px;animation:none}
+  .player:fullscreen .chat,.player.pseudo .chat{position:absolute;left:8px;right:8px;top:auto;bottom:72px;width:auto;height:45%;margin:0}
+  .nav{margin-left:10px;margin-right:10px}
 }
 @media(max-width:640px){
   .bar .long{display:none}.bar .short{display:inline}
-  .player:fullscreen .chat,.player.pseudo .chat{left:8px;right:8px;width:auto;top:auto;height:40%;bottom:56px}
+  .bar button{padding:8px 10px}
+  .profile .nameBox input[type=text]{width:84px}
+  .nav{padding-left:16px}
 }
 
+/* Host dock */
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center;background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:12px}
 .qualLabel{display:flex;align-items:center;gap:8px;color:var(--muted)}
-.qualLabel select{background:rgba(109,125,153,.35);color:var(--text);border:0;border-radius:4px;padding:10px 12px;font:inherit}
-.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.qualLabel select{background:rgba(255,255,255,.1);color:var(--text);border:0;border-radius:999px;padding:10px 14px;font:inherit}
+.qualLabel select option{background:#1d1320}
 .sites{display:flex;gap:8px;flex:1;min-width:240px}
-.sites input{margin:0}
-.msg{margin-top:12px;color:var(--danger)}
-
-.tip{margin-top:20px;color:var(--muted);font-size:.92rem;max-width:70ch}
+.sites input{margin:0;border-radius:999px}
+.msg{margin-top:12px;color:#ff8a8f}
+.tip{margin-top:18px;color:var(--muted);font-size:.9rem;max-width:72ch}
 </style>
 </head>
 <body>
@@ -141,29 +167,34 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
   </div>
 </header>
 <main>
-  <section class="hero" id="hero">
-    <h1>Watch together.<br>Anywhere.</h1>
-    <p class="lead">Start a room, share the code, and up to four friends watch your screen with you. Video goes straight between browsers, not through a server.</p>
-  </section>
+  <div class="gate" id="gate">
+    <section class="hero" id="hero">
+      <h1>Watch together.<br>Anywhere.</h1>
+      <p class="lead">Start a room, share the code, and up to four friends watch your screen with you. Video goes straight between browsers, not through a server.</p>
+      <div class="chips"><span class="chip"><i></i>Up to 4 friends</span><span class="chip"><i></i>Live chat</span><span class="chip"><i></i>Peer to peer</span></div>
+    </section>
 
-  <!-- Landing -->
-  <section id="landing" class="choices">
-    <div class="card">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-      <h2>Host a room</h2>
-      <p>Share a browser tab. Friends see and hear it, and you get a room code to send them.</p>
-      <button id="hostBtn">Create room</button>
-    </div>
-    <div class="card">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg>
-      <h2>Join a room</h2>
-      <p>Got a code from the host? Type it in to jump in.</p>
-      <div class="joinRow">
-        <input id="codeIn" class="code" maxlength="5" placeholder="ABCDE" aria-label="Room code" autocomplete="off">
-        <button id="joinBtn">Join</button>
+    <!-- Landing -->
+    <section id="landing" class="panel">
+      <div class="seg" role="tablist">
+        <button type="button" id="tabHost" class="on" role="tab" aria-selected="true">Host</button>
+        <button type="button" id="tabJoin" role="tab" aria-selected="false">Join</button>
       </div>
-    </div>
-  </section>
+      <div class="pane" id="paneHost">
+        <h2>Host a room</h2>
+        <p>Share a browser tab. Friends see and hear it, and you get a room code to send them.</p>
+        <button id="hostBtn" class="go">Create room</button>
+      </div>
+      <div class="pane hidden" id="paneJoin">
+        <h2>Join a room</h2>
+        <p>Got a code from the host? Type it in to jump in.</p>
+        <div class="joinRow">
+          <input id="codeIn" class="code" maxlength="5" placeholder="ABCDE" aria-label="Room code" autocomplete="off">
+          <button id="joinBtn" class="go">Join</button>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <!-- Room -->
   <section id="room" class="hidden">
@@ -180,9 +211,11 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
       <div class="screen">
         <video id="vid" playsinline></video>
         <div class="overlay" id="overlay"><p id="overlayText"></p></div>
+        <div class="toast hidden" id="toast" role="status"><span class="pf" id="toastPf"></span><span class="tt" id="toastText"></span></div>
 
         <div class="bar" id="bar">
-          <button id="chatBtn" class="on" type="button">Chat<span class="badge hidden" id="unread">0</span></button>
+          <button id="chatBtn" type="button">Chat<span class="badge hidden" id="unread">0</span></button>
+          <button id="alertBtn" class="on" type="button" title="Sound, pop-up and tab alerts for new chat messages" aria-pressed="true">Alerts on</button>
           <button id="pingBtn" class="hidden" type="button" title="Beeps the host and tells chat you want everyone to pause"><span class="long">Ask all to pause</span><span class="short">Pause?</span></button>
           <span class="spacer"></span>
           <button id="settingsBtn" class="hidden" type="button">Smoothing</button>
@@ -200,7 +233,7 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
         </div>
       </div>
 
-      <aside class="chat" id="chat" aria-label="Chat">
+      <aside class="chat hidden" id="chat" aria-label="Chat">
         <div class="chatHead" id="chatHead"><span>Chat</span><button type="button" class="ghost" id="floatBtn" title="Detach the chat into a window you can move and resize">Pop out</button></div>
         <div class="log" id="log" aria-live="polite"></div>
         <form id="chatForm" autocomplete="off">
@@ -249,11 +282,22 @@ function makeCode(){
 }
 function cleanName(n, fallback){ return (n||"").trim().slice(0,20) || fallback; }
 function show(room){
-  $("landing").classList.toggle("hidden", room);
-  $("hero").classList.toggle("hidden", room);
+  $("gate").classList.toggle("hidden", room);
   $("nameRow").classList.toggle("hidden", room);
   $("room").classList.toggle("hidden", !room);
 }
+function setTab(which){
+  const join = which === "join";
+  $("paneHost").classList.toggle("hidden", join);
+  $("paneJoin").classList.toggle("hidden", !join);
+  $("tabHost").classList.toggle("on", !join);
+  $("tabJoin").classList.toggle("on", join);
+  $("tabHost").setAttribute("aria-selected", !join);
+  $("tabJoin").setAttribute("aria-selected", join);
+  if(join) $("codeIn").focus();
+}
+$("tabHost").onclick = () => setTab("host");
+$("tabJoin").onclick = () => setTab("join");
 function refreshAvatar(){
   $("avatarTxt").textContent = ($("nameIn").value.trim()[0] || "G");
   $("avatarImg").classList.toggle("hidden", !myPfp);
@@ -300,6 +344,88 @@ function updateStatus(){
   $("status").innerHTML = `<b>${viewers.size}</b> of ${MAX_JOINERS} seats taken`;
 }
 
+/* ---------------- Chat notifications ---------------- */
+const BASE_TITLE = document.title;
+let alertsOn = true;
+try{ alertsOn = localStorage.getItem("cr-alerts") !== "off"; }catch(e){}
+let tabUnread = 0, toastTimer = null, nctx = null;
+
+function syncAlertBtn(){
+  $("alertBtn").textContent = alertsOn ? "Alerts on" : "Alerts off";
+  $("alertBtn").classList.toggle("on", alertsOn);
+  $("alertBtn").setAttribute("aria-pressed", alertsOn);
+}
+syncAlertBtn();
+$("alertBtn").onclick = () => {
+  alertsOn = !alertsOn;
+  try{ localStorage.setItem("cr-alerts", alertsOn ? "on" : "off"); }catch(e){}
+  syncAlertBtn();
+  if(alertsOn){ askNotifyPermission(); ding(); }
+  else { hideToast(); clearTabUnread(); }
+};
+
+function askNotifyPermission(){
+  try{
+    if("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  }catch(e){}
+}
+function ding(){
+  try{
+    nctx = nctx || new (window.AudioContext || window.webkitAudioContext)();
+    if(nctx.state !== "running") nctx.resume();
+    const t = nctx.currentTime;
+    [[660,0],[880,.11]].forEach(([f,d]) => {
+      const o = nctx.createOscillator(), g = nctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      o.connect(g); g.connect(nctx.destination);
+      g.gain.setValueAtTime(0, t+d);
+      g.gain.linearRampToValueAtTime(.12, t+d+.01);
+      g.gain.exponentialRampToValueAtTime(.0001, t+d+.22);
+      o.start(t+d); o.stop(t+d+.24);
+    });
+  }catch(e){}
+}
+function updateTitle(){
+  document.title = tabUnread ? `(${tabUnread}) New message – ${BASE_TITLE}` : BASE_TITLE;
+}
+function clearTabUnread(){ tabUnread = 0; updateTitle(); }
+function hideToast(){
+  clearTimeout(toastTimer);
+  $("toast").classList.add("hidden");
+}
+function showToast(name, text){
+  const t = $("toast"), tt = $("toastText"), pf = $("toastPf");
+  pf.replaceWith(Object.assign(pfpEl(name), {id:"toastPf"}));
+  tt.textContent = "";
+  const b = document.createElement("b");
+  b.textContent = name + ": ";
+  tt.append(b, document.createTextNode(text));
+  t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 4500);
+}
+$("toast").onclick = () => {
+  hideToast();
+  if($("chat").classList.contains("hidden")) $("chatBtn").click();
+};
+function notifyChat(name, text){
+  if(!alertsOn) return;
+  ding();
+  if(document.hidden){
+    tabUnread++; updateTitle();
+    try{
+      if("Notification" in window && Notification.permission === "granted"){
+        const n = new Notification(name + " in Couch Room", {body:text, tag:"couchroom-chat", renotify:true});
+        n.onclick = () => { window.focus(); n.close(); };
+        setTimeout(() => n.close(), 6000);
+      }
+    }catch(e){}
+  }
+  if($("chat").classList.contains("hidden")) showToast(name, text);
+}
+document.addEventListener("visibilitychange", () => { if(!document.hidden) clearTabUnread(); });
+window.addEventListener("focus", clearTabUnread);
+
 /* ---------------- Chat ---------------- */
 let unread = 0;
 function pfpEl(name){
@@ -309,7 +435,7 @@ function pfpEl(name){
   else el.textContent = (name || "?")[0];
   return el;
 }
-function addLine(name, text, system){
+function addLine(name, text, system, incoming){
   const p = document.createElement("p");
   if(system){ p.className = "sys"; p.textContent = text; }
   else { const b = document.createElement("b"); b.textContent = name + ": "; p.append(pfpEl(name), b, document.createTextNode(text)); }
@@ -321,6 +447,7 @@ function addLine(name, text, system){
   if($("chat").classList.contains("hidden")){
     unread++; $("unread").textContent = unread; $("unread").classList.remove("hidden");
   }
+  if(incoming && !system) notifyChat(name, text);
 }
 function broadcast(msg, exceptId){
   viewers.forEach((v, id) => { if(id !== exceptId && v.conn.open) v.conn.send(msg); });
@@ -344,16 +471,15 @@ $("chatForm").addEventListener("submit", e => {
 $("chatBtn").onclick = () => {
   const c = $("chat");
   c.classList.toggle("hidden");
-  $("stage").classList.toggle("nochat", c.classList.contains("hidden"));
-  $("chatBtn").classList.toggle("on", !c.classList.contains("hidden"));
-  if(!c.classList.contains("hidden")){ unread = 0; $("unread").classList.add("hidden"); $("log").scrollTop = $("log").scrollHeight; }
+  const open = !c.classList.contains("hidden");
+  $("chatBtn").classList.toggle("on", open);
+  if(open){ unread = 0; $("unread").classList.add("hidden"); $("log").scrollTop = $("log").scrollHeight; hideToast(); }
 };
 
 /* floating chat window (desktop) */
 const chatEl = $("chat");
 function setFloat(on){
   chatEl.classList.toggle("float", on);
-  $("stage").classList.toggle("floated", on);
   $("floatBtn").textContent = on ? "Dock" : "Pop out";
   if(!on){ chatEl.style.left = chatEl.style.top = chatEl.style.right = chatEl.style.bottom = chatEl.style.width = chatEl.style.height = ""; }
 }
@@ -405,7 +531,7 @@ function wake(){
 ["mousemove","touchstart","keydown","click"].forEach(ev => stage.addEventListener(ev, wake));
 
 /* ---------------- Host ---------------- */
-$("hostBtn").onclick = () => { myName = cleanName($("nameIn").value, "Host"); startHost(0); };
+$("hostBtn").onclick = () => { myName = cleanName($("nameIn").value, "Host"); askNotifyPermission(); startHost(0); };
 
 function startHost(attempt){
   const code = makeCode();
@@ -458,7 +584,7 @@ function onHostData(conn, d){
   else if(d.type === "chat"){
     const text = String(d.text||"").slice(0,300);
     if(!text) return;
-    addLine(v.name, text);
+    addLine(v.name, text, false, true);
     broadcast({type:"chat", name:v.name, text});
   }
   else if(d.type === "ping"){
@@ -711,6 +837,7 @@ $("pingBtn").onclick = () => {
 function joinRoom(code){
   if(code.length !== 5){ alert("Room codes have 5 characters."); return; }
   myName = cleanName($("nameIn").value, "");
+  askNotifyPermission();
   try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); }catch(e){}
   isHost = false;
   show(true);
@@ -732,7 +859,7 @@ function joinRoom(code){
     conn.on("data", d => {
       if(d.type === "full"){ setOverlay(`This room already has ${MAX_JOINERS} viewers.`); }
       else if(d.type === "stopped"){ $("vid").srcObject = null; setOverlay("The host stopped sharing."); }
-      else if(d.type === "chat"){ addLine(d.name, d.text); }
+      else if(d.type === "chat"){ addLine(d.name, d.text, false, d.name !== myName); }
       else if(d.type === "sys"){ addLine("", d.text, true); }
       else if(d.type === "welcome"){ myName = d.name; if(myPfp) pfps[myName] = myPfp; }
       else if(d.type === "avatars"){ Object.keys(d.map||{}).forEach(k => { if(okPfp(d.map[k])) pfps[k] = d.map[k]; }); }
@@ -778,6 +905,8 @@ $("leaveBtn").onclick = () => {
   $("vid").srcObject = null;
   $("log").innerHTML = "";
   $("unread").classList.add("hidden");
+  hideToast(); clearTabUnread();
+  $("chat").classList.add("hidden"); $("chatBtn").classList.remove("on");
   $("ticket").classList.add("hidden");
   $("hostTools").classList.add("hidden");
   $("hostTip").classList.add("hidden");
@@ -792,6 +921,7 @@ $("leaveBtn").onclick = () => {
 /* Join via shared link: yoursite/#ABCDE */
 if(/^#[A-Za-z0-9]{5}$/.test(location.hash)){
   $("codeIn").value = location.hash.slice(1).toUpperCase();
+  setTab("join");
 }
 </script>
 </body>
