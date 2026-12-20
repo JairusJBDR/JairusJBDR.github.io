@@ -106,10 +106,11 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
 .badge{background:var(--accent2);color:var(--ink);border-radius:99px;font-size:.72rem;padding:0 7px;margin-left:6px;font-weight:700}
 
 /* Toast */
-.toast{position:absolute;left:14px;top:14px;z-index:7;max-width:min(340px,75%);display:flex;align-items:center;gap:8px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--accent2);border-radius:14px;padding:8px 14px;font-size:.92rem;box-shadow:0 8px 28px rgba(0,0,0,.55);cursor:pointer;animation:toastIn .2s ease-out}
+.toasts{position:absolute;right:12px;top:12px;z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(320px,80%);pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:8px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-left:3px solid var(--accent2);border-radius:12px;padding:7px 12px;font-size:.88rem;box-shadow:0 8px 28px rgba(0,0,0,.5);cursor:pointer;animation:toastIn .2s ease-out}
 .toast b{color:var(--accent2)}
 .toast .tt{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-wrap:break-word}
-@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 @keyframes drawerIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.toast,.chat{animation:none!important}}
 
@@ -234,11 +235,11 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
       <div class="screen">
         <video id="vid" playsinline></video>
         <div class="overlay" id="overlay"><p id="overlayText"></p></div>
-        <div class="toast hidden" id="toast" role="status"><span class="pf" id="toastPf"></span><span class="tt" id="toastText"></span></div>
+        <div class="toasts" id="toasts" aria-live="polite"></div>
 
         <div class="bar" id="bar">
           <button id="chatBtn" type="button">Chat<span class="badge hidden" id="unread">0</span></button>
-          <button id="alertBtn" class="on" type="button" title="Sound, pop-up and tab alerts for new chat messages" aria-pressed="true">Alerts on</button>
+          <button id="alertBtn" class="on" type="button" title="Show new chat messages as small pop-ups on the video. Turn off to avoid distraction." aria-pressed="true">Popups on</button>
           <button id="pingBtn" class="hidden" type="button" title="Beeps the host and tells chat you want everyone to pause"><span class="long">Ask all to pause</span><span class="short">Pause?</span></button>
           <span class="spacer"></span>
           <button id="settingsBtn" class="hidden" type="button">Smoothing</button>
@@ -370,14 +371,11 @@ function updateStatus(){
   $("status").innerHTML = `<b>${viewers.size}</b> of ${MAX_JOINERS} seats taken`;
 }
 
-/* ---------------- Chat notifications ---------------- */
-const BASE_TITLE = document.title;
+/* ---------------- Chat popups (small message cards at the edge of the video) ---------------- */
 let alertsOn = true;
 try{ alertsOn = localStorage.getItem("cr-alerts") !== "off"; }catch(e){}
-let tabUnread = 0, toastTimer = null, nctx = null;
-
 function syncAlertBtn(){
-  $("alertBtn").textContent = alertsOn ? "Alerts on" : "Alerts off";
+  $("alertBtn").textContent = alertsOn ? "Popups on" : "Popups off";
   $("alertBtn").classList.toggle("on", alertsOn);
   $("alertBtn").setAttribute("aria-pressed", alertsOn);
 }
@@ -386,71 +384,27 @@ $("alertBtn").onclick = () => {
   alertsOn = !alertsOn;
   try{ localStorage.setItem("cr-alerts", alertsOn ? "on" : "off"); }catch(e){}
   syncAlertBtn();
-  if(alertsOn){ askNotifyPermission(); ding(); }
-  else { hideToast(); clearTabUnread(); }
+  if(!alertsOn) hideToast();
 };
-
-function askNotifyPermission(){
-  try{
-    if("Notification" in window && Notification.permission === "default") Notification.requestPermission();
-  }catch(e){}
-}
-function ding(){
-  try{
-    nctx = nctx || new (window.AudioContext || window.webkitAudioContext)();
-    if(nctx.state !== "running") nctx.resume();
-    const t = nctx.currentTime;
-    [[660,0],[880,.11]].forEach(([f,d]) => {
-      const o = nctx.createOscillator(), g = nctx.createGain();
-      o.type = "sine"; o.frequency.value = f;
-      o.connect(g); g.connect(nctx.destination);
-      g.gain.setValueAtTime(0, t+d);
-      g.gain.linearRampToValueAtTime(.12, t+d+.01);
-      g.gain.exponentialRampToValueAtTime(.0001, t+d+.22);
-      o.start(t+d); o.stop(t+d+.24);
-    });
-  }catch(e){}
-}
-function updateTitle(){
-  document.title = tabUnread ? `(${tabUnread}) New message – ${BASE_TITLE}` : BASE_TITLE;
-}
-function clearTabUnread(){ tabUnread = 0; updateTitle(); }
-function hideToast(){
-  clearTimeout(toastTimer);
-  $("toast").classList.add("hidden");
-}
+function hideToast(){ $("toasts").textContent = ""; }
 function showToast(name, text){
-  const t = $("toast"), tt = $("toastText"), pf = $("toastPf");
-  pf.replaceWith(Object.assign(pfpEl(name), {id:"toastPf"}));
-  tt.textContent = "";
+  const box = $("toasts");
+  const t = document.createElement("div");
+  t.className = "toast";
+  const tt = document.createElement("span");
+  tt.className = "tt";
   const b = document.createElement("b");
   b.textContent = name + ": ";
   tt.append(b, document.createTextNode(text));
-  t.classList.remove("hidden");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, 4500);
+  t.append(pfpEl(name), tt);
+  t.onclick = () => { t.remove(); if($("chat").classList.contains("hidden")) $("chatBtn").click(); };
+  box.appendChild(t);
+  while(box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => t.remove(), 4500);
 }
-$("toast").onclick = () => {
-  hideToast();
-  if($("chat").classList.contains("hidden")) $("chatBtn").click();
-};
 function notifyChat(name, text){
-  if(!alertsOn) return;
-  ding();
-  if(document.hidden){
-    tabUnread++; updateTitle();
-    try{
-      if("Notification" in window && Notification.permission === "granted"){
-        const n = new Notification(name + " in Couch Room", {body:text, tag:"couchroom-chat", renotify:true});
-        n.onclick = () => { window.focus(); n.close(); };
-        setTimeout(() => n.close(), 6000);
-      }
-    }catch(e){}
-  }
-  if($("chat").classList.contains("hidden")) showToast(name, text);
+  if(alertsOn && $("chat").classList.contains("hidden")) showToast(name, text);
 }
-document.addEventListener("visibilitychange", () => { if(!document.hidden) clearTabUnread(); });
-window.addEventListener("focus", clearTabUnread);
 
 /* ---------------- Chat ---------------- */
 let unread = 0;
@@ -575,7 +529,7 @@ function wake(){
 ["mousemove","touchstart","keydown","click"].forEach(ev => stage.addEventListener(ev, wake));
 
 /* ---------------- Host ---------------- */
-$("hostBtn").onclick = () => { myName = cleanName($("nameIn").value, "Host"); askNotifyPermission(); startHost(0); };
+$("hostBtn").onclick = () => { myName = cleanName($("nameIn").value, "Host"); startHost(0); };
 
 function startHost(attempt){
   const code = makeCode();
@@ -843,8 +797,9 @@ function applyAudioDelay(){
   const off = +$("asy").value;
   $("asyVal").textContent = (off >= 0 ? "+" : "") + off + "ms";
   if(!adelay) return;
-  const t = (+$("delay").value + off) / 1000;
-  adelay.delayTime.value = Math.max(0, Math.min(6, t));
+  // The browser already keeps audio and video in step with each other, so only the manual offset goes here
+  // (adding the smoothing delay again is what pushed the sound behind the picture).
+  adelay.delayTime.value = Math.max(0, Math.min(6, off / 1000));
 }
 function setupAudio(remote){
   try{
@@ -864,14 +819,17 @@ function applyDelay(){
   $("delayVal").textContent = (ms/1000).toFixed(1) + "s";
   applyAudioDelay();
   if(!remoteCall || !remoteCall.peerConnection) return;
+  const off = +$("asy").value;
   remoteCall.peerConnection.getReceivers().forEach(r => {
-    if(adelay && r.track && r.track.kind === "audio") return;   // audio is delayed by the audio delay node instead
-    try{ if("jitterBufferTarget" in r) r.jitterBufferTarget = ms; }catch(e){}
-    try{ if("playoutDelayHint" in r) r.playoutDelayHint = ms/1000; }catch(e){}
+    if(!r.track) return;
+    // Audio later than picture: the audio node adds the offset. Audio earlier: hold the picture back instead.
+    const t = Math.min(4000, r.track.kind === "video" ? ms + Math.max(0, -off) : ms);
+    try{ if("jitterBufferTarget" in r) r.jitterBufferTarget = t; }catch(e){}
+    try{ if("playoutDelayHint" in r) r.playoutDelayHint = t/1000; }catch(e){}
   });
 }
 $("delay").addEventListener("input", applyDelay);
-$("asy").addEventListener("input", applyAudioDelay);
+$("asy").addEventListener("input", applyDelay);
 document.addEventListener("click", () => { if(actx && actx.state !== "running") actx.resume(); });
 $("settingsBtn").onclick = () => $("pop").classList.toggle("hidden");
 
@@ -881,7 +839,7 @@ $("pingBtn").onclick = () => {
 function joinRoom(code){
   if(code.length !== 5){ alert("Room codes have 5 characters."); return; }
   myName = cleanName($("nameIn").value, "");
-  askNotifyPermission();
+ 
   try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); }catch(e){}
   isHost = false;
   show(true);
@@ -949,7 +907,7 @@ $("leaveBtn").onclick = () => {
   $("vid").srcObject = null;
   $("log").innerHTML = "";
   $("unread").classList.add("hidden");
-  hideToast(); clearTabUnread();
+  hideToast();
   initChat(); document.body.classList.remove("inroom");
   $("ticket").classList.add("hidden");
   $("hostTools").classList.add("hidden");
