@@ -474,8 +474,10 @@ function beep(){
 function tuneSdp(sdp, minK, startK, maxK, preferH264){
   const nl = sdp.includes("\r\n") ? "\r\n" : "\n";
   let lines = sdp.split(nl);
-  const media = new Set(), h264 = [];
+  const media = new Set(), h264 = [], opus = new Set();
   lines.forEach(l => {
+    const o = l.match(/^a=rtpmap:(\d+) opus\/48000/i);
+    if(o) opus.add(o[1]);
     const m = l.match(/^a=rtpmap:(\d+) ([A-Za-z0-9]+)\/90000/);
     if(m && /^(VP8|VP9|H264|AV1)$/i.test(m[2])){ media.add(m[1]); if(/^h264$/i.test(m[2])) h264.push(m[1]); }
   });
@@ -483,6 +485,11 @@ function tuneSdp(sdp, minK, startK, maxK, preferH264){
   const hasFmtp = new Set();
   lines = lines.map(l => {
     const m = l.match(/^a=fmtp:(\d+) (.*)$/);
+    if(m && opus.has(m[1])){
+      const keep = m[2].split(";").map(x => x.trim()).filter(x => x && !/^(stereo|sprop-stereo|maxaveragebitrate|useinbandfec|usedtx|cbr)=/.test(x));
+      keep.push("stereo=1","sprop-stereo=1","maxaveragebitrate=256000","useinbandfec=1","usedtx=0");
+      return `a=fmtp:${m[1]} ${keep.join(";")}`;
+    }
     if(m && media.has(m[1])){ hasFmtp.add(m[1]); return l + ";" + extra; }
     return l;
   });
@@ -548,7 +555,7 @@ $("shareBtn").onclick = async () => {
     return;
   }
   try{
-    stream = await navigator.mediaDevices.getDisplayMedia({video:captureConstraints(), audio:true});
+    stream = await navigator.mediaDevices.getDisplayMedia({video:captureConstraints(), audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2, sampleRate:48000}});
   }catch(e){
     setMsg("Sharing was cancelled. Press “Share a tab” to try again.");
     return;
