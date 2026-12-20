@@ -4,70 +4,143 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Couch Room – watch together</title>
+<meta name="theme-color" content="#0a0d14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root{
-  --bg:#1c1326; --panel:#2a1c38; --line:#43305a;
-  --text:#f5efe6; --muted:#b9a9cc; --accent:#f2c14e; --accent-ink:#2a1c05;
-  --danger:#e0566d; --ok:#6fcf97;
+  --bg:#0a0d14; --panel:#141a26; --line:#252e40;
+  --text:#ffffff; --muted:#a3adc2; --accent:#1f6bff; --accent-ink:#ffffff;
+  --danger:#e5484d;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Figtree,system-ui,sans-serif;line-height:1.5}
-h1,h2{font-family:"Bricolage Grotesque",Figtree,sans-serif;margin:0;letter-spacing:-.02em}
-h1{font-size:clamp(2.4rem,7vw,4.4rem);font-weight:800;line-height:1}
-main{max-width:960px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 48px}
-.lead{color:var(--muted);max-width:52ch;margin:14px 0 28px}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse 120% 60% at 50% -10%,#0f2b66 0%,rgba(10,13,20,0) 70%),var(--bg);background-attachment:fixed;color:var(--text);font-family:Figtree,system-ui,sans-serif;line-height:1.5}
+h1,h2{font-family:"Bebas Neue",Figtree,sans-serif;margin:0;font-weight:400;letter-spacing:.02em}
+h1{font-size:clamp(3rem,9vw,5.5rem);line-height:.95;color:var(--accent);letter-spacing:.04em;text-shadow:0 2px 24px rgba(31,107,255,.45)}
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(14px,env(safe-area-inset-top)) 28px 14px;background:linear-gradient(rgba(10,13,20,.95),rgba(10,13,20,.6));backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06)}
+.logo{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.06em;color:var(--accent);text-shadow:0 2px 18px rgba(31,107,255,.5);line-height:1}
+.profile{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:999px;padding:4px 18px 4px 4px;border:1px solid rgba(255,255,255,.1)}
+.avatar{position:relative;width:40px;height:40px;padding:0;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:700;font-size:1.1rem;text-transform:uppercase;overflow:hidden;flex:none}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.avatar::after{content:"+";position:absolute;right:0;bottom:0;width:15px;height:15px;border-radius:50%;background:#fff;color:var(--accent);font-size:.8rem;line-height:15px;text-align:center;opacity:0;transition:opacity .15s}
+.avatar:hover::after,.avatar:focus-visible::after{opacity:1}
+.nameBox{display:flex;align-items:center}
+.nameBox label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.profile .nameBox input[type=text]{margin:0;width:120px;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:4px 0;color:var(--text);font-weight:600;font-size:1rem;transition:border-color .15s}
+.profile .nameBox input[type=text]::placeholder{color:var(--muted);font-weight:400}
+.profile .nameBox input[type=text]:hover{border-bottom-color:rgba(255,255,255,.2)}
+.profile .nameBox input[type=text]:focus-visible{outline:0;border-bottom-color:var(--accent)}
+.hero{padding:clamp(36px,9vw,90px) 0 28px}
+.hero h1{max-width:12ch}
+.hero .lead{font-size:1.1rem;margin-top:18px}
+.ico{width:44px;height:44px;color:var(--accent);margin-bottom:14px}
+.joinRow{display:flex;gap:10px}
+.joinRow input{margin:0;flex:1;min-width:0}
+main{max-width:960px;margin:0 auto;padding:0 20px 48px}
+@media(max-width:640px){.nav{padding-left:16px;padding-right:16px}.profile .nameBox input[type=text]{width:84px}}
+.lead{color:var(--muted);max-width:52ch;margin:14px 0 20px}
+#room{padding-top:24px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:640px){.choices{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
-.card h2{font-size:1.4rem;margin-bottom:6px}
+.card{background:linear-gradient(160deg,#18233a 0%,var(--panel) 60%);border:1px solid var(--line);border-radius:6px;padding:26px;transition:transform .2s,border-color .2s}
+.card:hover{transform:scale(1.02);border-color:var(--accent)}
+.card h2{font-size:2rem;margin-bottom:6px}
 .card p{color:var(--muted);margin:0 0 16px}
 button,input{font:inherit}
-button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px 18px;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;padding:12px 22px;font-weight:700;cursor:pointer;transition:background .15s}
+button:hover{background:#3d84ff}
+button.ghost{background:rgba(109,125,153,.35);color:var(--text);border:0}
+button.ghost:hover{background:rgba(109,125,153,.55)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-input{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
-input.code{font-family:"Bricolage Grotesque",sans-serif;font-size:1.6rem;letter-spacing:.3em;text-transform:uppercase;text-align:center}
+input[type=text],input:not([type]){width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin-bottom:12px}
+input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3em;text-transform:uppercase;text-align:center}
 .hidden{display:none!important}
 .room-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
-.ticket{background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.ticket{background:var(--accent);color:#fff;border-radius:6px;padding:10px 20px;display:flex;align-items:center;gap:14px}
 .ticket small{display:block;font-weight:600;opacity:.75}
-.ticket strong{font-family:"Bricolage Grotesque",sans-serif;font-size:2.2rem;letter-spacing:.2em;line-height:1}
-.ticket button{background:var(--accent-ink);color:var(--accent)}
+.ticket strong{font-family:"Bebas Neue",sans-serif;font-size:2.6rem;font-weight:400;letter-spacing:.2em;line-height:1}
+.ticket button{background:rgba(0,0,0,.35);color:#fff}
+.ticket button:hover{background:rgba(0,0,0,.5)}
 .status{color:var(--muted);margin:0}
 .status b{color:var(--text)}
-.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line)}
+
+/* Stage */
+.stage{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line)}
+.stage:fullscreen,.stage.pseudo{border-radius:0;border:0;aspect-ratio:auto;width:100vw;height:100vh}
+.stage.pseudo{position:fixed;inset:0;z-index:50}
 .stage video{width:100%;height:100%;object-fit:contain;background:#000}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(28,19,38,.88)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(10,13,20,.9);z-index:2}
 .overlay p{max-width:36ch;color:var(--muted)}
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:28px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.75));transition:opacity .25s}
+.bar button{padding:8px 16px;background:rgba(40,50,70,.8);color:var(--text);border:0}
+.bar button.on{background:var(--accent);color:#fff}
+.bar .spacer{flex:1}
+.bar label{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+.bar input[type=range]{width:110px;accent-color:var(--accent)}
+.stage.idle .bar{opacity:0}
+.stage.idle{cursor:none}
+.badge{background:var(--danger);color:#fff;border-radius:99px;font-size:.75rem;padding:0 7px;margin-left:6px}
+
+/* Chat */
+.chat{position:absolute;z-index:3;right:12px;top:12px;bottom:70px;width:min(320px,42%);display:flex;flex-direction:column;background:rgba(10,13,20,.82);border:1px solid var(--line);border-radius:6px;backdrop-filter:blur(6px)}
+.chat .log{flex:1;overflow-y:auto;padding:10px 12px;font-size:.92rem;overscroll-behavior:contain}
+.chat .log p{margin:0 0 8px;word-wrap:break-word}
+.pf{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:middle;overflow:hidden;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.pf img{width:100%;height:100%;object-fit:cover}
+.chat .log b{color:#5b9bff}
+.chat .log .sys{color:var(--muted);font-style:italic}
+.chat form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.chat input{margin:0;padding:9px 10px;flex:1;min-width:0}
+.chat form button{padding:8px 12px}
+@media(max-width:640px){
+  .chat{left:8px;right:8px;width:auto;top:auto;height:46%;bottom:64px}
+}
+
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .sites{display:flex;gap:8px;flex:1;min-width:240px}
 .sites input{margin:0}
 .msg{margin-top:12px;color:var(--danger)}
+
 .tip{margin-top:20px;color:var(--muted);font-size:.92rem;max-width:70ch}
 </style>
 </head>
 <body>
+<header class="nav">
+  <span class="logo">Couch Room</span>
+  <div class="profile" id="nameRow">
+    <button class="avatar" id="avatar" type="button" aria-label="Change profile picture" title="Change profile picture"><span id="avatarTxt">G</span><img id="avatarImg" class="hidden" alt=""></button>
+    <input id="pfpFile" type="file" accept="image/*" hidden>
+    <div class="nameBox">
+      <label for="nameIn">Your name</label>
+      <input id="nameIn" type="text" maxlength="20" placeholder="Guest" autocomplete="nickname">
+    </div>
+  </div>
+</header>
 <main>
-  <h1>Couch Room</h1>
-  <p class="lead">Start a room, share the code, and up to four friends watch your screen with you. Nothing is uploaded to a server.</p>
+  <section class="hero" id="hero">
+    <h1>Watch together.<br>Anywhere.</h1>
+    <p class="lead">Start a room, share the code, and up to four friends watch your screen with you. Video goes straight between browsers, not through a server.</p>
+  </section>
 
   <!-- Landing -->
   <section id="landing" class="choices">
     <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
       <h2>Host a room</h2>
-      <p>You share a browser tab. Friends see and hear it.</p>
+      <p>Share a browser tab. Friends see and hear it, and you get a room code to send them.</p>
       <button id="hostBtn">Create room</button>
     </div>
     <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg>
       <h2>Join a room</h2>
-      <p>Enter the 5-character code from the host.</p>
-      <input id="codeIn" class="code" maxlength="5" placeholder="ABCDE" aria-label="Room code" autocomplete="off">
-      <button id="joinBtn">Join room</button>
+      <p>Got a code from the host? Type it in to jump in.</p>
+      <div class="joinRow">
+        <input id="codeIn" class="code" maxlength="5" placeholder="ABCDE" aria-label="Room code" autocomplete="off">
+        <button id="joinBtn">Join</button>
+      </div>
     </div>
   </section>
 
@@ -82,20 +155,39 @@ input.code{font-family:"Bricolage Grotesque",sans-serif;font-size:1.6rem;letter-
       <button class="ghost" id="leaveBtn">Leave room</button>
     </div>
 
-    <div class="stage">
+    <div class="stage" id="stage">
       <video id="vid" playsinline></video>
       <div class="overlay" id="overlay"><p id="overlayText"></p></div>
+
+      <aside class="chat" id="chat" aria-label="Chat">
+        <div class="log" id="log" aria-live="polite"></div>
+        <form id="chatForm" autocomplete="off">
+          <input id="chatIn" type="text" maxlength="300" placeholder="Say something" aria-label="Chat message">
+          <button type="submit">Send</button>
+        </form>
+      </aside>
+
+      <div class="bar" id="bar">
+        <button id="chatBtn" class="on" type="button">Chat<span class="badge hidden" id="unread">0</span></button>
+        <button id="pingBtn" class="hidden" type="button" title="Beeps the host and tells chat you want everyone to pause">Ask all to pause</button>
+        <label id="delayWrap" class="hidden">Smoothing
+          <input type="range" id="delay" min="0" max="4000" step="250" value="1000" aria-label="Smoothing delay">
+          <span id="delayVal">1.0s</span>
+        </label>
+        <span class="spacer"></span>
+        <button id="fsBtn" type="button">Fullscreen</button>
+      </div>
     </div>
 
     <div class="tools hidden" id="hostTools">
       <button id="shareBtn">Share a tab</button>
       <button class="ghost hidden" id="stopBtn">Stop sharing</button>
       <div class="sites">
-        <input id="siteIn" placeholder="Paste a link to open in a new tab" aria-label="Link to open">
+        <input id="siteIn" type="text" placeholder="Paste a link to open in a new tab" aria-label="Link to open">
         <button class="ghost" id="openBtn">Open</button>
       </div>
     </div>
-    <p class="tip hidden" id="hostTip">When the share prompt appears, pick the <b>Chrome Tab</b> option, select the tab with your video, and turn on <b>Share tab audio</b>. Use Chrome or Edge on a computer to host. Joiners can use any modern browser, including phones.</p>
+    <p class="tip hidden" id="hostTip">When the share prompt appears, pick the <b>Chrome Tab</b> option, select the tab with your video, and turn on <b>Share tab audio</b>. Host from Chrome or Edge on a computer. Joiners can use any modern browser, including phones. When someone asks everyone to pause, you get an alert and a beep so you can pause your video.</p>
 
     <p class="msg" id="msg" role="alert"></p>
   </section>
@@ -105,17 +197,59 @@ input.code{font-family:"Bricolage Grotesque",sans-serif;font-size:1.6rem;letter-
 const MAX_JOINERS = 4;
 const PREFIX = "couchroom-";
 const $ = id => document.getElementById(id);
-let peer, stream = null, isHost = false;
-const viewers = new Map(); // peerId -> {conn, call}
+let peer, stream = null, isHost = false, myName = "Guest";
+let hostConn = null, remoteCall = null;
+const viewers = new Map();      // peerId -> {conn, call, name, paused}
+let guestCount = 0;
+let myPfp = "";
+const pfps = {};                // name -> small data-URL picture
 
 function makeCode(){
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return Array.from({length:5}, () => chars[Math.floor(Math.random()*chars.length)]).join("");
 }
+function cleanName(n, fallback){ return (n||"").trim().slice(0,20) || fallback; }
 function show(room){
   $("landing").classList.toggle("hidden", room);
+  $("hero").classList.toggle("hidden", room);
   $("room").classList.toggle("hidden", !room);
 }
+function refreshAvatar(){
+  $("avatarTxt").textContent = ($("nameIn").value.trim()[0] || "G");
+  $("avatarImg").classList.toggle("hidden", !myPfp);
+  $("avatarTxt").classList.toggle("hidden", !!myPfp);
+  if(myPfp) $("avatarImg").src = myPfp;
+}
+try{
+  $("nameIn").value = localStorage.getItem("cr-name") || "";
+  myPfp = localStorage.getItem("cr-pfp") || "";
+}catch(e){}
+refreshAvatar();
+$("nameIn").addEventListener("input", () => {
+  refreshAvatar();
+  try{ localStorage.setItem("cr-name", $("nameIn").value); }catch(e){}
+});
+$("avatar").onclick = () => $("pfpFile").click();
+$("pfpFile").addEventListener("change", () => {
+  const f = $("pfpFile").files[0];
+  if(!f) return;
+  const img = new Image();
+  const url = URL.createObjectURL(f);
+  img.onload = () => {
+    const S = 96, c = document.createElement("canvas");
+    c.width = c.height = S;
+    const side = Math.min(img.width, img.height);
+    c.getContext("2d").drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, S, S);
+    myPfp = c.toDataURL("image/jpeg", .8);
+    URL.revokeObjectURL(url);
+    try{ localStorage.setItem("cr-pfp", myPfp); }catch(e){}
+    refreshAvatar();
+  };
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+  $("pfpFile").value = "";
+});
+function okPfp(x){ return typeof x === "string" && x.startsWith("data:image/") && x.length < 20000; }
 function setMsg(t){ $("msg").textContent = t || ""; }
 function setOverlay(t){
   $("overlay").classList.toggle("hidden", !t);
@@ -126,20 +260,99 @@ function updateStatus(){
   $("status").innerHTML = `<b>${viewers.size}</b> of ${MAX_JOINERS} seats taken`;
 }
 
-/* ---------- Host ---------- */
-$("hostBtn").onclick = () => startHost(0);
+/* ---------------- Chat ---------------- */
+let unread = 0;
+function pfpEl(name){
+  const el = document.createElement("span");
+  el.className = "pf";
+  if(pfps[name]){ const i = document.createElement("img"); i.src = pfps[name]; i.alt = ""; el.appendChild(i); }
+  else el.textContent = (name || "?")[0];
+  return el;
+}
+function addLine(name, text, system){
+  const p = document.createElement("p");
+  if(system){ p.className = "sys"; p.textContent = text; }
+  else { const b = document.createElement("b"); b.textContent = name + ": "; p.append(pfpEl(name), b, document.createTextNode(text)); }
+  const log = $("log");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.appendChild(p);
+  while(log.children.length > 200) log.removeChild(log.firstChild);
+  if(atBottom) log.scrollTop = log.scrollHeight;
+  if($("chat").classList.contains("hidden")){
+    unread++; $("unread").textContent = unread; $("unread").classList.remove("hidden");
+  }
+}
+function broadcast(msg, exceptId){
+  viewers.forEach((v, id) => { if(id !== exceptId && v.conn.open) v.conn.send(msg); });
+}
+function sysEverywhere(text){
+  addLine("", text, true);
+  broadcast({type:"sys", text});
+}
+$("chatForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = $("chatIn").value.trim();
+  if(!text) return;
+  $("chatIn").value = "";
+  if(isHost){
+    addLine(myName, text);
+    broadcast({type:"chat", name:myName, text});
+  } else if(hostConn && hostConn.open){
+    hostConn.send({type:"chat", text});
+  }
+});
+$("chatBtn").onclick = () => {
+  const c = $("chat");
+  c.classList.toggle("hidden");
+  $("chatBtn").classList.toggle("on", !c.classList.contains("hidden"));
+  if(!c.classList.contains("hidden")){ unread = 0; $("unread").classList.add("hidden"); $("log").scrollTop = $("log").scrollHeight; }
+};
+
+/* ---------------- Fullscreen ---------------- */
+const stage = $("stage");
+function isFull(){ return document.fullscreenElement === stage || document.webkitFullscreenElement === stage || stage.classList.contains("pseudo"); }
+function toggleFull(){
+  if(isFull()){
+    if(stage.classList.contains("pseudo")) stage.classList.remove("pseudo");
+    else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else if(stage.requestFullscreen) stage.requestFullscreen();
+  else if(stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+  else stage.classList.add("pseudo");   // iPhone Safari fallback
+  syncFsBtn();
+}
+function syncFsBtn(){ $("fsBtn").textContent = isFull() ? "Exit fullscreen" : "Fullscreen"; }
+$("fsBtn").onclick = toggleFull;
+document.addEventListener("fullscreenchange", syncFsBtn);
+document.addEventListener("webkitfullscreenchange", syncFsBtn);
+$("vid").addEventListener("dblclick", toggleFull);
+
+/* auto-hide the control bar in fullscreen */
+let idleTimer;
+function wake(){
+  stage.classList.remove("idle");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if(isFull() && document.activeElement !== $("chatIn")) stage.classList.add("idle");
+  }, 3000);
+}
+["mousemove","touchstart","keydown","click"].forEach(ev => stage.addEventListener(ev, wake));
+
+/* ---------------- Host ---------------- */
+$("hostBtn").onclick = () => { myName = cleanName($("nameIn").value, "Host"); startHost(0); };
 
 function startHost(attempt){
   const code = makeCode();
   peer = new Peer(PREFIX + code);
   peer.on("open", () => {
     isHost = true;
+    if(myPfp) pfps[myName] = myPfp;
     show(true);
     $("codeOut").textContent = code;
     $("ticket").classList.remove("hidden");
     $("hostTools").classList.remove("hidden");
     $("hostTip").classList.remove("hidden");
     setOverlay("Room is open. Press “Share a tab” to start.");
+    addLine("", "Room open. Share the code to invite up to 4 people.", true);
     updateStatus();
   });
   peer.on("error", err => {
@@ -153,13 +366,47 @@ function startHost(attempt){
         setTimeout(() => conn.close(), 300);
         return;
       }
-      viewers.set(conn.peer, {conn, call:null});
+      guestCount++;
+      const v = {conn, call:null, name:"Guest " + guestCount, paused:false};
+      viewers.set(conn.peer, v);
       updateStatus();
       if(stream) callViewer(conn.peer);
     });
+    conn.on("data", d => onHostData(conn, d));
     conn.on("close", () => dropViewer(conn.peer));
     conn.on("error", () => dropViewer(conn.peer));
   });
+}
+
+function onHostData(conn, d){
+  const v = viewers.get(conn.peer);
+  if(!v || !d) return;
+  if(d.type === "hello"){
+    v.name = cleanName(d.name, v.name);
+    if(okPfp(d.pfp)){ pfps[v.name] = d.pfp; broadcast({type:"avatar", name:v.name, pfp:d.pfp}, conn.peer); }
+    conn.send({type:"welcome", name:v.name, count:viewers.size});
+    conn.send({type:"avatars", map:pfps});
+    sysEverywhere(v.name + " joined");
+  }
+  else if(d.type === "chat"){
+    const text = String(d.text||"").slice(0,300);
+    if(!text) return;
+    addLine(v.name, text);
+    broadcast({type:"chat", name:v.name, text});
+  }
+  else if(d.type === "ping"){
+    sysEverywhere(v.name + " asks everyone to pause");
+    beep();
+  }
+}
+function beep(){
+  try{
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.frequency.value = 880; g.gain.value = .15;
+    o.start(); o.stop(ac.currentTime + .2);
+  }catch(e){}
 }
 
 function callViewer(id){
@@ -167,11 +414,27 @@ function callViewer(id){
   if(!v || !stream) return;
   if(v.call) v.call.close();
   v.call = peer.call(id, stream);
+  // cap bitrate per viewer so 4 viewers don't choke the host's upload
+  setTimeout(() => {
+    try{
+      v.call.peerConnection.getSenders().forEach(s => {
+        if(s.track && s.track.kind === "video"){
+          const p = s.getParameters();
+          if(!p.encodings || !p.encodings.length) p.encodings = [{}];
+          p.encodings[0].maxBitrate = 2500000;
+          s.setParameters(p);
+        }
+      });
+    }catch(e){}
+  }, 1500);
 }
 function dropViewer(id){
   const v = viewers.get(id);
-  if(v && v.call) v.call.close();
+  if(!v) return;
+  if(v.call) v.call.close();
   viewers.delete(id);
+  delete pfps[v.name];
+  sysEverywhere(v.name + " left");
   updateStatus();
 }
 
@@ -182,11 +445,13 @@ $("shareBtn").onclick = async () => {
     return;
   }
   try{
-    stream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:true});
+    stream = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30}, audio:true});
   }catch(e){
     setMsg("Sharing was cancelled. Press “Share a tab” to try again.");
     return;
   }
+  const vt = stream.getVideoTracks()[0];
+  try{ vt.contentHint = "motion"; }catch(e){}
   const v = $("vid");
   v.srcObject = stream; v.muted = true; v.play();
   setOverlay("");
@@ -195,7 +460,7 @@ $("shareBtn").onclick = async () => {
   if(!stream.getAudioTracks().length){
     setMsg("No audio is being shared. Stop and share again with “Share tab audio” turned on.");
   }
-  stream.getVideoTracks()[0].onended = stopSharing;
+  vt.onended = stopSharing;
   viewers.forEach((_, id) => callViewer(id));
 };
 $("stopBtn").onclick = stopSharing;
@@ -223,33 +488,63 @@ $("openBtn").onclick = () => {
   window.open(u, "_blank", "noopener");
 };
 
-/* ---------- Joiner ---------- */
+/* ---------------- Joiner ---------------- */
 $("joinBtn").onclick = () => joinRoom($("codeIn").value.trim().toUpperCase());
 $("codeIn").addEventListener("keydown", e => { if(e.key === "Enter") $("joinBtn").click(); });
 
+function applyDelay(){
+  const ms = +$("delay").value;
+  $("delayVal").textContent = (ms/1000).toFixed(1) + "s";
+  if(!remoteCall || !remoteCall.peerConnection) return;
+  remoteCall.peerConnection.getReceivers().forEach(r => {
+    try{ if("jitterBufferTarget" in r) r.jitterBufferTarget = ms; }catch(e){}
+    try{ if("playoutDelayHint" in r) r.playoutDelayHint = ms/1000; }catch(e){}
+  });
+}
+$("delay").addEventListener("input", applyDelay);
+
+$("pingBtn").onclick = () => {
+  if(hostConn && hostConn.open) hostConn.send({type:"ping"});
+};
 function joinRoom(code){
   if(code.length !== 5){ alert("Room codes have 5 characters."); return; }
+  myName = cleanName($("nameIn").value, "");
   isHost = false;
   show(true);
   setMsg("");
   setOverlay("Connecting…");
   $("status").textContent = "Room " + code;
+  $("pingBtn").classList.remove("hidden");
+  $("delayWrap").classList.remove("hidden");
   peer = new Peer();
   peer.on("open", () => {
     const conn = peer.connect(PREFIX + code, {reliable:true});
+    hostConn = conn;
     const timer = setTimeout(() => setOverlay("Couldn't reach that room. Check the code and try again."), 10000);
-    conn.on("open", () => { clearTimeout(timer); setOverlay("Connected. Waiting for the host to share a tab…"); });
+    conn.on("open", () => {
+      clearTimeout(timer);
+      conn.send({type:"hello", name:myName, pfp:myPfp});
+      setOverlay("Connected. Waiting for the host to share a tab…");
+    });
     conn.on("data", d => {
       if(d.type === "full"){ setOverlay(`This room already has ${MAX_JOINERS} viewers.`); }
-      if(d.type === "stopped"){ $("vid").srcObject = null; setOverlay("The host stopped sharing."); }
+      else if(d.type === "stopped"){ $("vid").srcObject = null; setOverlay("The host stopped sharing."); }
+      else if(d.type === "chat"){ addLine(d.name, d.text); }
+      else if(d.type === "sys"){ addLine("", d.text, true); }
+      else if(d.type === "welcome"){ myName = d.name; if(myPfp) pfps[myName] = myPfp; }
+      else if(d.type === "avatars"){ Object.keys(d.map||{}).forEach(k => { if(okPfp(d.map[k])) pfps[k] = d.map[k]; }); }
+      else if(d.type === "avatar"){ if(okPfp(d.pfp)) pfps[d.name] = d.pfp; }
     });
     conn.on("close", () => setOverlay("The host closed the room."));
   });
   peer.on("call", call => {
     call.answer();
+    remoteCall = call;
     call.on("stream", remote => {
       const v = $("vid");
       v.srcObject = remote; v.muted = false;
+      applyDelay();
+      setTimeout(applyDelay, 1500);   // re-apply once receivers exist
       v.play().then(() => setOverlay("")).catch(() => {
         setOverlay("Tap to play");
         $("overlay").onclick = () => { v.play(); setOverlay(""); $("overlay").onclick = null; };
@@ -263,13 +558,20 @@ function joinRoom(code){
 }
 
 $("leaveBtn").onclick = () => {
+  if(isFull()){ if(stage.classList.contains("pseudo")) stage.classList.remove("pseudo"); else (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
   if(stream) stream.getTracks().forEach(t => t.stop());
   if(peer) peer.destroy();
-  stream = null; peer = null; viewers.clear();
+  stream = null; peer = null; hostConn = null; remoteCall = null;
+  viewers.clear(); guestCount = 0; unread = 0;
+  Object.keys(pfps).forEach(k => delete pfps[k]);
   $("vid").srcObject = null;
+  $("log").innerHTML = "";
+  $("unread").classList.add("hidden");
   $("ticket").classList.add("hidden");
   $("hostTools").classList.add("hidden");
   $("hostTip").classList.add("hidden");
+  $("pingBtn").classList.add("hidden");
+  $("delayWrap").classList.add("hidden");
   $("shareBtn").classList.remove("hidden");
   $("stopBtn").classList.add("hidden");
   setMsg(""); show(false);
