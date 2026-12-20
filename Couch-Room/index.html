@@ -83,6 +83,7 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
 .bar .spacer{flex:1}
 .bar .short{display:none}
 .pop{position:absolute;right:8px;bottom:46px;z-index:5;background:rgba(10,13,20,.96);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.pop label+label{margin-top:10px}
 .pop label{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:10px}
 .pop input[type=range]{width:140px;accent-color:var(--accent)}
 .player.idle .bar{opacity:0}
@@ -191,6 +192,10 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
               <input type="range" id="delay" min="0" max="4000" step="250" value="1000" aria-label="Smoothing delay">
               <span id="delayVal">1.0s</span>
             </label>
+            <label>Audio sync
+              <input type="range" id="asy" min="-1000" max="2000" step="50" value="0" aria-label="Audio sync offset">
+              <span id="asyVal">+0ms</span>
+            </label>
           </div>
         </div>
       </div>
@@ -210,8 +215,9 @@ input.code{font-family:"Bebas Neue",sans-serif;font-size:2rem;letter-spacing:.3e
       <button class="ghost hidden" id="stopBtn">Stop sharing</button>
       <label class="qualLabel">Quality
         <select id="qual" aria-label="Video quality">
+          <option value="auto,8000000" selected>Auto (best for each viewer)</option>
           <option value="720,3000000">HD 720p</option>
-          <option value="1080,6000000" selected>Full HD 1080p</option>
+          <option value="1080,6000000">Full HD 1080p</option>
           <option value="1440,10000000">2K HD 1440p</option>
         </select>
       </label>
@@ -516,12 +522,61 @@ function callViewer(id){
   setTimeout(() => applyQuality(v.call), 1500);
 }
 function qualParts(){
-  const [h, bps] = $("qual").value.split(",").map(Number);
-  return {h, w:Math.round(h*16/9), bps};
+  const [hs, bs] = $("qual").value.split(",");
+  const auto = hs === "auto";
+  const h = auto ? 1080 : Number(hs), bps = Number(bs);
+  return {h, w:Math.round(h*16/9), bps, auto};
 }
 function captureConstraints(){
   const q = qualParts();
   return {width:{ideal:q.w, max:q.w}, height:{ideal:q.h, max:q.h}, frameRate:{ideal:30}};
+}
+/* Auto mode: every few seconds, size each viewer's stream to what their connection can carry,
+   so it gets a sharp-but-smaller picture instead of blocky pixels. */
+let adaptTimer = null;
+async function adaptViewer(v){
+  if(!v.call || !v.call.peerConnection || !stream) return;
+  const q = qualParts();
+  if(!q.auto) return;
+  const pc = v.call.peerConnection;
+  let avail = 0, lost = 0;
+  try{
+    const stats = await pc.getStats();
+    stats.forEach(r => {
+      if(r.type === "candidate-pair" && r.availableOutgoingBitrate && (r.nominated || r.state === "succeeded"))
+        avail = Math.max(avail, r.availableOutgoingBitrate);
+      if(r.type === "remote-inbound-rtp" && r.kind === "video") lost = r.fractionLost || 0;
+    });
+  }catch(e){ return; }
+  const vt = stream.getVideoTracks()[0];
+  const st = vt ? vt.getSettings() : {};
+  const W = st.width || 1920, H = st.height || 1080;
+  const prev = v.lastTarget || q.bps * 0.6;
+  let target = Math.min(q.bps, avail ? avail * 0.8 : q.bps);
+  if(lost > 0.04) target = Math.min(target, prev * 0.7);
+  if(target > prev) target = Math.min(target, prev * 1.3);   // climb gently
+  target = Math.max(target, 600000);
+  v.lastTarget = target;
+  const need = 0.07 * W * H * 30;                            // bits/s a full-size picture needs to look clean
+  const raw = Math.max(1, Math.sqrt(need / target));
+  const scale = [1, 1.5, 2, 3, 4].find(x => x >= raw) || 4;
+  if(v.lastScale === scale && v.lastApplied && Math.abs(v.lastApplied - target) / v.lastApplied < 0.1) return;
+  v.lastScale = scale; v.lastApplied = target;
+  try{
+    pc.getSenders().forEach(s => {
+      if(s.track && s.track.kind === "video"){
+        const p = s.getParameters();
+        if(!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = Math.round(target);
+        p.encodings[0].scaleResolutionDownBy = scale;
+        s.setParameters(p);
+      }
+    });
+  }catch(e){}
+}
+function startAdapt(){
+  clearInterval(adaptTimer);
+  adaptTimer = setInterval(() => viewers.forEach(v => adaptViewer(v)), 2500);
 }
 function applyQuality(call){
   if(!call) return;
@@ -532,7 +587,7 @@ function applyQuality(call){
         const p = s.getParameters();
         if(!p.encodings || !p.encodings.length) p.encodings = [{}];
         p.encodings[0].maxBitrate = bps;
-        p.encodings[0].scaleResolutionDownBy = 1;
+        if(!qualParts().auto) p.encodings[0].scaleResolutionDownBy = 1;
         s.setParameters(p);
       }
     });
@@ -572,9 +627,11 @@ $("shareBtn").onclick = async () => {
   }
   vt.onended = stopSharing;
   viewers.forEach((_, id) => callViewer(id));
+  startAdapt();
 };
 $("stopBtn").onclick = stopSharing;
 function stopSharing(){
+  clearInterval(adaptTimer);
   if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
   viewers.forEach(v => { if(v.call){ v.call.close(); v.call = null; } v.conn.send({type:"stopped"}); });
   $("vid").srcObject = null;
@@ -584,6 +641,7 @@ function stopSharing(){
 }
 
 $("qual").addEventListener("change", () => {
+  viewers.forEach(v => { v.lastTarget = 0; v.lastScale = 0; v.lastApplied = 0; });
   if(stream){
     const vt = stream.getVideoTracks()[0];
     if(vt) vt.applyConstraints(captureConstraints()).catch(() => {});
@@ -610,16 +668,41 @@ $("openBtn").onclick = () => {
 $("joinBtn").onclick = () => joinRoom($("codeIn").value.trim().toUpperCase());
 $("codeIn").addEventListener("keydown", e => { if(e.key === "Enter") $("joinBtn").click(); });
 
+let actx = null, asrc = null, adelay = null;
+function applyAudioDelay(){
+  const off = +$("asy").value;
+  $("asyVal").textContent = (off >= 0 ? "+" : "") + off + "ms";
+  if(!adelay) return;
+  const t = (+$("delay").value + off) / 1000;
+  adelay.delayTime.value = Math.max(0, Math.min(6, t));
+}
+function setupAudio(remote){
+  try{
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if(asrc){ try{ asrc.disconnect(); }catch(e){} asrc = null; }
+    if(!remote.getAudioTracks().length) return false;
+    if(!adelay){ adelay = actx.createDelay(6); adelay.connect(actx.destination); }
+    asrc = actx.createMediaStreamSource(remote);
+    asrc.connect(adelay);
+    applyAudioDelay();
+    actx.resume();
+    return true;
+  }catch(e){ return false; }
+}
 function applyDelay(){
   const ms = +$("delay").value;
   $("delayVal").textContent = (ms/1000).toFixed(1) + "s";
+  applyAudioDelay();
   if(!remoteCall || !remoteCall.peerConnection) return;
   remoteCall.peerConnection.getReceivers().forEach(r => {
+    if(adelay && r.track && r.track.kind === "audio") return;   // audio is delayed by the audio delay node instead
     try{ if("jitterBufferTarget" in r) r.jitterBufferTarget = ms; }catch(e){}
     try{ if("playoutDelayHint" in r) r.playoutDelayHint = ms/1000; }catch(e){}
   });
 }
 $("delay").addEventListener("input", applyDelay);
+$("asy").addEventListener("input", applyAudioDelay);
+document.addEventListener("click", () => { if(actx && actx.state !== "running") actx.resume(); });
 $("settingsBtn").onclick = () => $("pop").classList.toggle("hidden");
 
 $("pingBtn").onclick = () => {
@@ -628,6 +711,7 @@ $("pingBtn").onclick = () => {
 function joinRoom(code){
   if(code.length !== 5){ alert("Room codes have 5 characters."); return; }
   myName = cleanName($("nameIn").value, "");
+  try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); }catch(e){}
   isHost = false;
   show(true);
   setMsg("");
@@ -661,11 +745,17 @@ function joinRoom(code){
     remoteCall = call;
     call.on("stream", remote => {
       const v = $("vid");
-      v.srcObject = remote; v.muted = false;
+      v.srcObject = remote;
+      v.muted = setupAudio(remote);       // sound goes through the audio delay node when available
       applyDelay();
-      v.play().then(() => setOverlay("")).catch(() => {
+      v.play().then(() => {
+        if(actx && v.muted && actx.state !== "running"){
+          setOverlay("Tap to turn on sound");
+          $("overlay").onclick = () => { actx.resume(); setOverlay(""); $("overlay").onclick = null; };
+        } else setOverlay("");
+      }).catch(() => {
         setOverlay("Tap to play");
-        $("overlay").onclick = () => { v.play(); setOverlay(""); $("overlay").onclick = null; };
+        $("overlay").onclick = () => { v.play(); if(actx) actx.resume(); setOverlay(""); $("overlay").onclick = null; };
       });
     });
   });
@@ -683,6 +773,8 @@ $("leaveBtn").onclick = () => {
   viewers.clear(); guestCount = 0; unread = 0;
   Object.keys(pfps).forEach(k => delete pfps[k]);
   setFloat(false);
+  clearInterval(adaptTimer);
+  if(actx){ try{ actx.close(); }catch(e){} actx = asrc = adelay = null; }
   $("vid").srcObject = null;
   $("log").innerHTML = "";
   $("unread").classList.add("hidden");
