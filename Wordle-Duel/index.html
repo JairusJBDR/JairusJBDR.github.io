@@ -100,6 +100,7 @@ button.pri{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--
 .t.bn{animation:flip .6s var(--d) backwards,bounce .7s calc(var(--d)*.4 + 1.5s),glow 1s calc(var(--d)*.4 + 2.3s) 2}
 @keyframes glow{50%{box-shadow:0 0 18px 4px var(--col)}}
 .opp .t.flip{animation-duration:.5s}
+.t.bn{animation:flip .6s var(--d) backwards,bounce .7s var(--bd),glow 1s var(--gd) 2}
 </style></head><body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -107,7 +108,7 @@ const EN="about above actor adult after again agree alarm alone angry apple arro
 const FIL="bahay tubig bulan bunga buhay gamot kamay mukha labas lakad tanim tulog tawid takot tawag bagay basta batas batok bigas bibig dagat damit dahon gabay galit ganda gulay halik handa hapon kahon kanin kanta kasal kilay kulay laban lamig libro lugar mahal mundo nanay noong pagod palad panga pinto pwede sabon sakit sapat sayaw tanda tatay tinda tiyan tuwid wakas walis yakap yaman langit lawak lapad lahat bayan bayad bango barya batay bilog bukas bulag ligaw linis lipad luwag pawis pares pasok pinas pulot sabay sulat suman".split(" ");
 const WORDS={en:EN,fil:FIL};
 const $=id=>document.getElementById(id), app=$("app");
-let lastMsg="",pl="en",seen=new Set(),popIdx=-1,shake=false,db=null,code=null,room=null,players={},cur="",role=null,me=null,err="",resolved=0,advTimer=0,unsubs=[];
+let lastMsg="",pl="en",seen=new Map(),popIdx=-1,shake=false,db=null,code=null,room=null,players={},cur="",role=null,me=null,err="",resolved=0,advTimer=0,unsubs=[];
 try{me=localStorage.getItem("wd_me")}catch(e){}
 if(!me){me=Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem("wd_me",me)}catch(e){}}
 const pick=(l,not)=>{const a=WORDS[l];let w;do{w=a[Math.floor(Math.random()*a.length)]}while(w===not);return w};
@@ -268,7 +269,7 @@ function tiles(gs,w,letters,typing,own){
   for(let i=0;i<6;i++){
     const key=room.round+own+i;h+=`<div class="r${!gs[i]&&typing&&i===gs.length&&shake?" shake":""}">`;
     const g=gs[i];
-    if(g){const s=scoreRow(g,w),fl=!seen.has(key),win=fl&&s.every(x=>x==="c");seen.add(key);for(let j=0;j<5;j++)h+=`<div class="t ${s[j]}${fl?" flip":""}${win?" bn":""}" style="--d:${j*280}ms">${letters?g[j]:""}</div>`}
+    if(g){const s=scoreRow(g,w);if(!seen.has(key))seen.set(key,Date.now());const el=Date.now()-seen.get(key),fl=el<5000,win=fl&&s.every(x=>x==="c");for(let j=0;j<5;j++)h+=`<div class="t ${s[j]}${fl?" flip":""}${win?" bn":""}" style="--d:${j*280-el}ms;--bd:${1500+j*112-el}ms;--gd:${2300+j*112-el}ms">${letters?g[j]:""}</div>`}
     else for(let j=0;j<5;j++){const ch=(typing&&i===gs.length)?(cur[j]||""):"";h+=`<div class="t${ch?" f":""}${ch&&j===popIdx?" pop":""}">${ch}</div>`}
     h+="</div>";
   }
