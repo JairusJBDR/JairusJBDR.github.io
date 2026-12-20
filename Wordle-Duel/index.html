@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Wordle Duel</title>
-<meta name="claude:search" content="A two-player Wordle race. One player hosts a room and shares a join code, the other joins. Both solve the same secret word in English or Filipino, and each sees the opponent’s colored tiles without the letters. First to 5 points wins; draws score nothing. Similar to Wordle versus mode.">
+<meta name="description" content="A two-player Wordle race. One player hosts a room and shares a join code, the other joins. Both solve the same secret word in English or Filipino, and each sees the opponent’s colored tiles without the letters. First to 5 points wins; draws score nothing. Similar to Wordle versus mode.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#fff;--fg:#1a1a1b;--mut:#6b6b6f;--line:#d3d6da;--card:#f4f4f5;--c:#538d4e;--p:#b59f3b;--a:#787c7e;--key:#d3d6da;--acc:#2b6cb0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -94,6 +94,7 @@ button.pri{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--
 .emos button.upb{width:auto;border-radius:20px;padding:0 14px;font-size:14px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 70%,#8a5cf6));color:#fff;border-color:transparent}
 #pv{cursor:pointer}
 </style></head><body><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const EN="about above actor adult after again agree alarm alone angry apple arrow bacon beach beard bench black blame blind block board brain bread break brick bride bring brown brush build cabin candy carry chair chalk charm chase cheap check chess chest child chose clean clear climb clock close cloud coast color count cover crane crash cream crowd dance death dream dress drink drive earth eight empty enjoy enter equal error event every fault field fight final flame floor focus force fresh front fruit ghost giant glass globe grace grape grass great green group guard guess guide happy heart heavy honey horse hotel house human image juice knife laugh learn light limit lunch magic major march match maybe metal mouse mouth movie music night noise north novel ocean offer olive onion order paint paper party peace phone piano pilot pizza plant plate point power price pride proud queen quick quiet radio river robot rough round royal scale scene shape sharp sheep shelf shirt shoes short sight skill sleep small smart smile smoke snake solid sound south space spare speak speed spice spoon sport stage stair stand start steam steel stone storm story sugar sweet table taste teach thank thing think three tiger title toast touch tower trace track trade train trust truth uncle unity usual video voice waste watch water whale wheat wheel while white whole woman world worry young youth zebra".split(" ");
 const FIL="bahay tubig bulan bunga buhay gamot kamay mukha labas lakad tanim tulog tawid takot tawag bagay basta batas batok bigas bibig dagat damit dahon gabay galit ganda gulay halik handa hapon kahon kanin kanta kasal kilay kulay laban lamig libro lugar mahal mundo nanay noong pagod palad panga pinto pwede sabon sakit sapat sayaw tanda tatay tinda tiyan tuwid wakas walis yakap yaman langit lawak lapad lahat bayan bayad bango barya batay bilog bukas bulag ligaw linis lipad luwag pawis pares pasok pinas pulot sabay sulat suman".split(" ");
@@ -148,37 +149,88 @@ function home(){
   if(!db){$("err").textContent="Connecting to game server…";}
 }
 const setErr=m=>{err=m;const e=$("err");if(e)e.textContent=m};
+const P2P=(()=>{
+  let peer=null,conn=null,gconn=null,host=false,store={},ls=[],seq=0,pend=[],acked=0;
+  const apply=(o,op,p,d)=>{o[p]=op==="set"?d:{...(o[p]||{}),...d}};
+  const snap=p=>({id:p.split("/").pop(),exists:store[p]!==undefined,data:()=>store[p]});
+  const kids=p=>Object.keys(store).filter(k=>k.startsWith(p+"/")&&!k.slice(p.length+1).includes("/")).sort();
+  const notify=()=>ls.slice().forEach(l=>l());
+  const bcast=()=>{if(gconn&&gconn.open)gconn.send({t:"s",s:store,a:acked})};
+  const listen=fn=>{ls.push(fn);fn();return()=>{ls=ls.filter(x=>x!==fn)}};
+  function write(op,p,d){
+    d=JSON.parse(JSON.stringify(d));
+    if(host){apply(store,op,p,d);bcast()}
+    else{pend.push({q:++seq,op,p,d});conn.send({t:"w",q:seq,op,p,d});apply(store,op,p,d)}
+    notify();return Promise.resolve();
+  }
+  function onConn(c){
+    if(gconn&&gconn.open){c.on("open",()=>{c.send({t:"full"});setTimeout(()=>c.close(),400)});return}
+    c.on("open",()=>{gconn=c;bcast()});
+    c.on("data",m=>{if(m&&m.t==="w"){apply(store,m.op,m.p,m.d);acked=m.q;bcast();notify()}});
+    c.on("close",()=>{if(gconn===c)gconn=null});
+  }
+  const api={
+    onClose:null,
+    host(){return new Promise((res,rej)=>{
+      const tryOne=n=>{
+        const c=mkCode(),pr=new Peer("wordleduel-"+c);let ok=false;
+        pr.on("open",()=>{ok=true;peer=pr;host=true;store={};pr.on("connection",onConn);res(c)});
+        pr.on("error",e=>{if(ok)return;if(e.type==="unavailable-id"&&n<6){try{pr.destroy()}catch(x){}tryOne(n+1)}else rej(new Error("Could not reach the matchmaking server ("+e.type+")"))});
+      };tryOne(0);
+    })},
+    join(c){return new Promise((res,rej)=>{
+      const pr=new Peer();let done=false,t;
+      const fail=m=>{if(!done){done=true;clearTimeout(t);try{pr.destroy()}catch(e){}rej(new Error(m))}};
+      pr.on("error",e=>fail(e.type==="peer-unavailable"?"Room not found.":"Connection problem ("+e.type+")"));
+      pr.on("open",()=>{
+        const cn=pr.connect("wordleduel-"+c,{reliable:true});
+        t=setTimeout(()=>fail("Could not connect to that room."),12000);
+        cn.on("data",m=>{
+          if(!m)return;
+          if(m.t==="full")return fail("That room is already full.");
+          if(m.t==="s"){acked=m.a;store=m.s;pend=pend.filter(x=>x.q>acked);pend.forEach(x=>apply(store,x.op,x.p,x.d));
+            if(!done){done=true;clearTimeout(t);peer=pr;conn=cn;host=false;res()}
+            notify()}
+        });
+        cn.on("close",()=>{if(done&&api.onClose)api.onClose()});
+      });
+    })},
+    close(){try{peer&&peer.destroy()}catch(e){}peer=conn=gconn=null;store={};pend=[];ls=[];host=false},
+    get:p=>store[p],
+    doc:p=>({get:()=>Promise.resolve(snap(p)),set:d=>write("set",p,d),update:d=>write("update",p,d),onSnapshot:cb=>listen(()=>cb(snap(p)))}),
+    collection:p=>({onSnapshot:cb=>listen(()=>cb({docs:kids(p).map(snap)}))})
+  };
+  return api;
+})();
 async function hostGame(){
-  if(!db)return setErr("Game server unavailable. Open this page from claude.ai while signed in.");
-  const lang=pl;
+  const lang=pl;setErr("Creating room…");
   try{
-    let c,tries=0;
-    do{c=mkCode();tries++}while((await db.doc("rooms/"+c).get()).exists&&tries<8);
+    const c=await P2P.host();
     await db.doc("rooms/"+c).set({lang,hostId:me,guestId:null,hp:myP(),gp:null,status:"waiting",round:1,word:pick(lang),scores:{h:0,g:0},result:null,winner:null});
     enter(c);
-  }catch(e){setErr("Could not create room: "+(e.message||e.code))}
+  }catch(e){setErr(e.message||"Could not create room.")}
 }
 async function joinGame(){
-  if(!db)return setErr("Game server unavailable.");
   const c=$("jc").value.trim().toUpperCase();
   if(c.length!==4)return setErr("Enter the 4-letter code.");
+  setErr("Connecting…");
   try{
-    const s=await db.doc("rooms/"+c).get();
-    if(!s.exists)return setErr("Room not found.");
-    const d=s.data();
+    await P2P.join(c);
+    const d=P2P.get("rooms/"+c);
+    if(!d){P2P.close();return setErr("Room not found.")}
     if(d.hostId!==me&&d.guestId!==me){
-      if(d.guestId)return setErr("That room is already full.");
+      if(d.guestId){P2P.close();return setErr("That room is already full.")}
       await db.doc("rooms/"+c).update({guestId:me,gp:myP()});
     }
     enter(c);
-  }catch(e){setErr("Could not join: "+(e.message||e.code))}
+  }catch(e){setErr(e.message||"Could not join.")}
 }
 function enter(c){
-  unsubs.forEach(u=>u());unsubs=[];code=c;room=null;players={};cur="";resolved=0;
+  unsubs.forEach(u=>u());unsubs=[];P2P.onClose=()=>{if(code){clearTimeout(advTimer.t);app.innerHTML='<p class="msg">The host closed the room.</p><div class="row" style="justify-content:center"><button id="lv">Back</button></div>';$("lv").onclick=leave}};code=c;room=null;players={};cur="";resolved=0;
   unsubs.push(db.doc("rooms/"+c).onSnapshot(s=>{room=s.exists?s.data():null;role=room?(room.hostId===me?"h":room.guestId===me?"g":null):null;tick()}));
   unsubs.push(db.collection("rooms/"+c+"/p").onSnapshot(q=>{players={};q.docs.forEach(d=>players[d.id]=d.data());tick()}));
 }
-function leave(){unsubs.forEach(u=>u());unsubs=[];code=null;room=null;clearTimeout(advTimer);home()}
+function leave(){unsubs.forEach(u=>u());unsubs=[];code=null;P2P.close();room=null;clearTimeout(advTimer);home()}
 
 function tick(){hostLogic();draw()}
 function hostLogic(){
@@ -267,7 +319,5 @@ document.addEventListener("keydown",e=>{
 });
 document.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)press(b.dataset.k)});
 
-home();
-(async()=>{try{db=await claude.use("db")}catch(e){db=null}
-  if(!code){home();if(!db)setErr("Game server unavailable. Open this page from claude.ai while signed in.")}})();
+db=P2P;home();
 </script></body></html>
