@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Couch Room – watch together</title>
 <meta name="theme-color" content="#120b12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -175,6 +175,16 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
   .bar button{padding:8px 6px;font-size:.78rem;flex:1 1 auto;min-width:0;text-align:center}
   .pop{right:0;left:auto}
 }
+
+/* Video + controls stay together at the top (sticky on phones, so the video stays in view while typing) */
+.stageTop{position:relative}
+.player:fullscreen .stageTop,.player.pseudo .stageTop{height:100%}
+@media(max-width:800px){
+  .stageTop{position:sticky;top:0;z-index:15;background:var(--bg)}
+  .player:fullscreen .stageTop,.player.pseudo .stageTop{position:relative}
+  .player:not(:fullscreen):not(.pseudo) .bar{position:relative;left:auto;right:auto;bottom:auto;transform:none;max-width:none;width:auto;border-radius:0;border:0;border-bottom:1px solid var(--line);background:var(--panel);backdrop-filter:none;padding:6px}
+  body.inroom .chat{height:calc(var(--vvh,100dvh) - 56.25vw - 50px);min-height:160px}
+}
 </style>
 </head>
 <body>
@@ -231,11 +241,13 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
     </div>
 
     <div class="player" id="stage">
+      <div class="stageTop" id="stageTop">
       <div class="screen">
         <video id="vid" playsinline></video>
         <div class="overlay" id="overlay"><p id="overlayText"></p></div>
         <div class="toasts" id="toasts" aria-live="polite"></div>
 
+      </div>
         <div class="bar" id="bar">
           <button id="chatBtn" type="button">Chat<span class="badge hidden" id="unread">0</span></button>
           <button id="alertBtn" class="on" type="button" title="Show new chat messages as small pop-ups on the video. Turn off to avoid distraction." aria-pressed="true">Popups on</button>
@@ -521,13 +533,30 @@ document.addEventListener("fullscreenchange", syncFsBtn);
 document.addEventListener("webkitfullscreenchange", syncFsBtn);
 $("vid").addEventListener("dblclick", toggleFull);
 
+/* keep the video in view while the on-screen keyboard is up */
+function pinVideo(){
+  const vv = window.visualViewport;
+  if(!vv) return;
+  document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
+  $("stageTop").style.transform = (mq.matches && !isFull() && vv.offsetTop > 0) ? `translateY(${Math.round(vv.offsetTop)}px)` : "";
+}
+if(window.visualViewport){
+  visualViewport.addEventListener("resize", pinVideo);
+  visualViewport.addEventListener("scroll", pinVideo);
+  pinVideo();
+}
+$("chatIn").addEventListener("focus", () => {
+  if(!mq.matches) return;
+  setTimeout(() => { window.scrollTo(0, $("stage").getBoundingClientRect().top + window.scrollY); pinVideo(); }, 250);
+});
+
 /* auto-hide the control bar in fullscreen */
 let idleTimer;
 function wake(){
   stage.classList.remove("idle");
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if((isFull() || mq.matches) && document.activeElement !== $("chatIn")) stage.classList.add("idle");
+    if(isFull() && document.activeElement !== $("chatIn")) stage.classList.add("idle");
   }, 3000);
 }
 ["mousemove","touchstart","keydown","click"].forEach(ev => stage.addEventListener(ev, wake));
