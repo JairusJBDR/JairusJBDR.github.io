@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')</script>
 <style>
 :root{
   --bg:#120b12; --panel:#1d1320; --line:rgba(255,255,255,.1);
@@ -86,9 +87,9 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
 .player{position:relative}
 .screen{position:relative;background:#000;border-radius:20px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line);box-shadow:0 24px 80px rgba(0,0,0,.55)}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000}
-.player:fullscreen,.player.pseudo{display:block;width:100vw;height:100vh;background:#000}
+.player.infull{display:block;width:100vw;height:100vh;background:#000}
 .player.pseudo{position:fixed;inset:0;z-index:50}
-.player:fullscreen .screen,.player.pseudo .screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+.player.infull .screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,rgba(107,31,69,.55),rgba(18,11,18,.95) 70%);z-index:2}
 .overlay p{max-width:34ch;color:var(--text);font-size:1.1rem;margin:0}
 
@@ -132,13 +133,13 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
 .chat form{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
 .chat input{margin:0;padding:9px 14px;flex:1;min-width:0;border-radius:999px}
 .chat form button{padding:8px 16px}
-.player:fullscreen .chat,.player.pseudo .chat{bottom:76px}
-@media(max-width:800px){
+.player.infull .chat{bottom:76px}
+@media(max-width:800px) and (orientation:portrait){
   #floatBtn{display:none}
   .chat{position:static;width:auto;height:260px;margin-top:10px;animation:none}
-  .player:fullscreen .chat,.player.pseudo .chat{position:absolute;left:8px;right:8px;top:auto;bottom:72px;width:auto;height:45%;margin:0}
-  .nav{margin-left:10px;margin-right:10px}
+  .player.infull .chat{position:absolute;left:8px;right:8px;top:auto;bottom:72px;width:auto;height:45%;margin:0}
 }
+@media(max-width:800px){.nav{margin-left:10px;margin-right:10px}}
 @media(max-width:640px){
   .bar .long{display:none}.bar .short{display:inline}
   .bar button{padding:8px 10px}
@@ -157,7 +158,7 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
 .tip{margin-top:18px;color:var(--muted);font-size:.9rem;max-width:72ch}
 
 /* Phone-first room */
-@media(max-width:800px){
+@media(max-width:800px) and (orientation:portrait){
   body.inroom .nav{display:none}
   body.inroom main{padding:0 0 20px}
   body.inroom #room{padding-top:0}
@@ -167,11 +168,10 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
   body.inroom .ticket small{font-size:.62rem}
   body.inroom .ticket button,body.inroom .room-head>button{padding:8px 14px;font-size:.85rem}
   body.inroom .screen{border-radius:0;border-width:1px 0;box-shadow:none}
-  body.inroom .chat{border-radius:0;border-width:1px 0 0;margin-top:0;height:calc(100dvh - 56.25vw - 88px);min-height:200px;background:rgba(22,13,24,.55)}
+  body.inroom .chat{border-radius:0;border-width:1px 0 0;margin-top:0;height:calc(var(--vvh,100vh) - 56.25vw - 88px);min-height:200px;background:rgba(22,13,24,.55)}
   body.inroom .tools{margin:12px 14px 0}
   body.inroom .tip,body.inroom .msg{margin-left:14px;margin-right:14px}
-  .player:fullscreen #chatBtn,.player.pseudo #chatBtn{display:inline-block}
-  .bar{left:6px;right:6px;bottom:6px;transform:none;justify-content:space-between;gap:2px;width:auto}
+    .bar{left:6px;right:6px;bottom:6px;transform:none;justify-content:space-between;gap:2px;width:auto}
   .bar::-webkit-scrollbar{display:none}
   .bar .spacer{display:none}
   .bar button{padding:8px 6px;font-size:.78rem;flex:1 1 auto;min-width:0;text-align:center}
@@ -180,13 +180,25 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
 
 /* Video + controls stay together at the top (sticky on phones, so the video stays in view while typing) */
 .stageTop{position:relative}
-.player:fullscreen .stageTop,.player.pseudo .stageTop{height:100%}
-@media(max-width:800px){
+.player.infull .stageTop{height:100%}
+@media(max-width:800px) and (orientation:portrait){
   .stageTop{position:sticky;top:0;z-index:15;background:var(--bg)}
-  .player:fullscreen .stageTop,.player.pseudo .stageTop{position:relative}
-  .player:not(:fullscreen):not(.pseudo) .bar{position:relative;left:auto;right:auto;bottom:auto;transform:none;max-width:none;width:auto;border-radius:0;border:0;border-bottom:1px solid var(--line);background:var(--panel);backdrop-filter:none;padding:6px}
-  body.inroom .chat{height:calc(var(--vvh,100dvh) - 56.25vw - 50px);min-height:160px}
+  .player.infull .stageTop{position:relative}
+  .player:not(.infull) .bar{position:relative;left:auto;right:auto;bottom:auto;transform:none;max-width:none;width:auto;border-radius:0;border:0;border-bottom:1px solid var(--line);background:var(--panel);backdrop-filter:none;padding:6px}
+  body.inroom .chat{height:calc(var(--vvh,100vh) - 56.25vw - 50px);min-height:160px}
 }
+
+/* Phone held sideways: video fills the height, chat slides over its right side */
+@media(orientation:landscape) and (max-height:520px){
+  body.inroom .nav{display:none}
+  body.inroom main{padding:0 8px 8px}
+  body.inroom #room{padding-top:6px}
+  body.inroom .room-head{margin-bottom:6px}
+  .player:not(.infull) .screen{aspect-ratio:auto;height:calc(var(--vvh,100vh) - 64px)}
+}
+.chatState{font-weight:600;font-size:.72rem;margin-left:8px;color:var(--muted)}
+.chatState.ok{color:#6ee7a8}
+.chatState.wait,.chatState.off{color:var(--accent2)}
 </style>
 </head>
 <body>
@@ -271,7 +283,7 @@ input.code{font-weight:700;font-size:1.5rem;letter-spacing:.3em;text-transform:u
       </div>
 
       <aside class="chat hidden" id="chat" aria-label="Chat">
-        <div class="chatHead" id="chatHead"><span>Chat</span><button type="button" class="ghost" id="floatBtn" title="Detach the chat into a window you can move and resize">Pop out</button></div>
+        <div class="chatHead" id="chatHead"><span>Chat<span class="chatState" id="chatState"></span></span><button type="button" class="ghost" id="floatBtn" title="Detach the chat into a window you can move and resize">Pop out</button></div>
         <div class="log" id="log" aria-live="polite"></div>
         <form id="chatForm" autocomplete="off">
           <input id="chatIn" type="text" maxlength="300" placeholder="Say something" aria-label="Chat message">
@@ -308,11 +320,13 @@ const PREFIX = "couchroom-";
 const $ = id => document.getElementById(id);
 let peer, stream = null, isHost = false, myName = "Guest";
 let hostConn = null, remoteCall = null;
+let leaving = false, joined = false, roomCode = "", retryTimer = null, retryCount = 0;
+const pendingMsgs = [];       // chat typed while the connection to the host was down
 const viewers = new Map();      // peerId -> {conn, call, name, paused}
 let guestCount = 0;
 let myPfp = "";
 const pfps = {};                // name -> small data-URL picture
-const mq = window.matchMedia("(max-width:800px)");   // phone layout
+const mq = window.matchMedia("(max-width:800px) and (orientation:portrait)");   // phone held upright
 function setLabel(btn, long, short){
   btn.textContent = "";
   const a = document.createElement("span"); a.className = "long"; a.textContent = long;
@@ -467,6 +481,10 @@ $("chatForm").addEventListener("submit", e => {
     broadcast({type:"chat", name:myName, text});
   } else if(hostConn && hostConn.open){
     hostConn.send({type:"chat", text});
+  } else {                        // connection dropped: keep the message and send it as soon as we're back
+    pendingMsgs.push(text);
+    addLine("", "Reconnecting… your message will send when you're back.", true);
+    kickReconnect();
   }
 });
 $("chatBtn").onclick = () => {
@@ -521,6 +539,7 @@ function toggleFull(){
 }
 function syncFsBtn(){
   const full = isFull();
+  stage.classList.toggle("infull", full);
   setLabel($("fsBtn"), full ? "Exit fullscreen" : "Fullscreen", full ? "Exit" : "Full");
   if(!full){ try{ screen.orientation.unlock(); }catch(e){} }
   if(mq.matches){            // phone: entering or leaving fullscreen starts with the chat closed
@@ -540,15 +559,17 @@ $("vid").addEventListener("dblclick", toggleFull);
 /* keep the video in view while the on-screen keyboard is up */
 function pinVideo(){
   const vv = window.visualViewport;
-  if(!vv) return;
-  document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
-  $("stageTop").style.transform = (mq.matches && !isFull() && vv.offsetTop > 0) ? `translateY(${Math.round(vv.offsetTop)}px)` : "";
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty("--vvh", Math.round(h) + "px");
+  $("stageTop").style.transform = (vv && mq.matches && !isFull() && vv.offsetTop > 0) ? `translateY(${Math.round(vv.offsetTop)}px)` : "";
 }
 if(window.visualViewport){
   visualViewport.addEventListener("resize", pinVideo);
   visualViewport.addEventListener("scroll", pinVideo);
-  pinVideo();
 }
+window.addEventListener("resize", pinVideo);
+window.addEventListener("orientationchange", () => setTimeout(pinVideo, 300));
+pinVideo();
 $("chatIn").addEventListener("focus", () => {
   if(!mq.matches) return;
   setTimeout(() => { scrollToStage(); pinVideo(); }, 250);
@@ -566,7 +587,14 @@ function wake(){
 ["mousemove","touchstart","keydown","click"].forEach(ev => stage.addEventListener(ev, wake));
 
 /* ---------------- Host ---------------- */
-$("hostBtn").onclick = () => { myName = cleanName($("nameIn").value, "Host"); startHost(0); };
+function rtcOk(){
+  if(typeof Peer === "undefined" || !window.RTCPeerConnection){
+    alert("This browser can't open live rooms (WebRTC is missing or blocked). Open this page in Chrome, Edge, Firefox or Safari, not inside another app.");
+    return false;
+  }
+  return true;
+}
+$("hostBtn").onclick = () => { if(!rtcOk()) return; myName = cleanName($("nameIn").value, "Host"); leaving = false; startHost(0); };
 
 function startHost(attempt){
   const code = makeCode();
@@ -583,12 +611,21 @@ function startHost(attempt){
     addLine("", "Room open. Share the code to invite up to 4 people.", true);
     updateStatus();
   });
+  peer.on("disconnected", () => { if(!leaving && peer){ try{ peer.reconnect(); }catch(e){} } });
   peer.on("error", err => {
     if(err.type === "unavailable-id" && attempt < 5){ peer.destroy(); startHost(attempt+1); return; }
     setMsg("Connection problem: " + err.type);
   });
   peer.on("connection", conn => {
     conn.on("open", () => {
+      const old = viewers.get(conn.peer);
+      if(old){                       // same viewer coming back after a drop: keep their seat and name
+        const oldConn = old.conn;
+        old.conn = conn; old.rejoin = true;
+        try{ if(oldConn !== conn) oldConn.close(); }catch(e){}
+        if(stream && (!old.call || !old.call.open)) callViewer(conn.peer);
+        return;
+      }
       if(viewers.size >= MAX_JOINERS){
         conn.send({type:"full"});
         setTimeout(() => conn.close(), 300);
@@ -601,8 +638,9 @@ function startHost(attempt){
       if(stream) callViewer(conn.peer);
     });
     conn.on("data", d => onHostData(conn, d));
-    conn.on("close", () => dropViewer(conn.peer));
-    conn.on("error", () => dropViewer(conn.peer));
+    const gone = () => { const v = viewers.get(conn.peer); if(v && v.conn === conn) dropViewer(conn.peer); };
+    conn.on("close", gone);
+    conn.on("error", gone);
   });
 }
 
@@ -614,7 +652,7 @@ function onHostData(conn, d){
     if(okPfp(d.pfp)){ pfps[v.name] = d.pfp; broadcast({type:"avatar", name:v.name, pfp:d.pfp}, conn.peer); }
     conn.send({type:"welcome", name:v.name, count:viewers.size});
     conn.send({type:"avatars", map:pfps});
-    sysEverywhere(v.name + " joined");
+    if(v.rejoin) v.rejoin = false; else sysEverywhere(v.name + " joined");
   }
   else if(d.type === "chat"){
     const text = String(d.text||"").slice(0,300);
@@ -875,6 +913,7 @@ $("pingBtn").onclick = () => {
 };
 function joinRoom(code){
   if(code.length !== 5){ alert("Room codes have 5 characters."); return; }
+  if(!rtcOk()) return;
   myName = cleanName($("nameIn").value, "");
  
   try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); }catch(e){}
@@ -885,27 +924,10 @@ function joinRoom(code){
   $("status").textContent = "Room " + code;
   $("pingBtn").classList.remove("hidden");
   $("settingsBtn").classList.remove("hidden");
+  roomCode = code; joined = false; leaving = false; retryCount = 0; pendingMsgs.length = 0;
   peer = new Peer();
-  peer.on("open", () => {
-    const conn = peer.connect(PREFIX + code, {reliable:true});
-    hostConn = conn;
-    const timer = setTimeout(() => setOverlay("Couldn't reach that room. Check the code and try again."), 10000);
-    conn.on("open", () => {
-      clearTimeout(timer);
-      conn.send({type:"hello", name:myName, pfp:myPfp});
-      setOverlay("Connected. Waiting for the host to share a tab…");
-    });
-    conn.on("data", d => {
-      if(d.type === "full"){ setOverlay(`This room already has ${MAX_JOINERS} viewers.`); }
-      else if(d.type === "stopped"){ $("vid").srcObject = null; setOverlay("The host stopped sharing."); }
-      else if(d.type === "chat"){ addLine(d.name, d.text, false, d.name !== myName); }
-      else if(d.type === "sys"){ addLine("", d.text, true); }
-      else if(d.type === "welcome"){ myName = d.name; if(myPfp) pfps[myName] = myPfp; }
-      else if(d.type === "avatars"){ Object.keys(d.map||{}).forEach(k => { if(okPfp(d.map[k])) pfps[k] = d.map[k]; }); }
-      else if(d.type === "avatar"){ if(okPfp(d.pfp)) pfps[d.name] = d.pfp; }
-    });
-    conn.on("close", () => setOverlay("The host closed the room."));
-  });
+  peer.on("open", () => connectHost());
+  peer.on("disconnected", () => { if(!leaving && peer){ try{ peer.reconnect(); }catch(e){} } });
   peer.on("call", call => {
     call.answer(undefined, {sdpTransform: sdp => tuneSdp(sdp, 2000, 5000, 12000, false)});
     remoteCall = call;
@@ -926,15 +948,88 @@ function joinRoom(code){
     });
   });
   peer.on("error", err => {
-    if(err.type === "peer-unavailable") setOverlay("No room with that code. Check it and try again.");
-    else setMsg("Connection problem: " + err.type);
+    if(err.type === "peer-unavailable"){
+      if(joined) scheduleRetry(hostConn);
+      else setOverlay("No room with that code. Check it and try again.");
+    }
+    else if(!joined) setMsg("Connection problem: " + err.type);
   });
+}
+
+function setChatState(kind){
+  const el = $("chatState");
+  el.className = "chatState " + (kind || "");
+  el.textContent = kind === "ok" ? "Connected" : kind === "wait" ? "Reconnecting…" : kind === "off" ? "Offline" : "";
+}
+function connectHost(){
+  if(!peer || peer.destroyed || leaving) return;
+  if(peer.disconnected){ try{ peer.reconnect(); }catch(e){} }
+  clearTimeout(retryTimer); retryTimer = null;
+  const conn = peer.connect(PREFIX + roomCode, {reliable:true});
+  hostConn = conn;
+  const timer = setTimeout(() => {
+    if(conn.open) return;
+    if(!joined) setOverlay("Couldn't reach that room. Check the code and try again.");
+    try{ conn.close(); }catch(e){}
+    scheduleRetry(conn);
+  }, 20000);
+  conn.on("open", () => {
+    clearTimeout(timer);
+    retryCount = 0;
+    conn.send({type:"hello", name:myName, pfp:myPfp});
+    if(!joined) setOverlay("Connected. Waiting for the host to share a tab…");
+    joined = true;
+    setChatState("ok");
+    while(pendingMsgs.length) conn.send({type:"chat", text:pendingMsgs.shift()});
+  });
+  conn.on("data", d => { try{ onJoinerData(d); }catch(e){} });
+  const lost = () => { clearTimeout(timer); scheduleRetry(conn); };
+  conn.on("close", lost);
+  conn.on("error", lost);
+}
+function scheduleRetry(conn){
+  if(leaving || hostConn !== conn || retryTimer) return;
+  if(retryCount >= 8){
+    setChatState("off");
+    if(joined) setOverlay("Lost connection to the room. Reload the page to join again.");
+    return;
+  }
+  setChatState("wait");
+  const wait = Math.min(1000 * Math.pow(2, retryCount), 8000);
+  retryCount++;
+  retryTimer = setTimeout(() => { retryTimer = null; connectHost(); }, wait);
+}
+function kickReconnect(){               // retry right now (tab came back, network came back, user typed)
+  if(isHost || leaving || !roomCode || !peer) return;
+  if(hostConn && hostConn.open) return;
+  clearTimeout(retryTimer); retryTimer = null; retryCount = 0;
+  connectHost();
+}
+document.addEventListener("visibilitychange", () => { if(!document.hidden) kickReconnect(); });
+window.addEventListener("online", kickReconnect);
+function onJoinerData(d){
+  if(!d) return;
+  if(d.type === "full"){ setOverlay(`This room already has ${MAX_JOINERS} viewers.`); retryCount = 99; }
+  else if(d.type === "bye"){ leaving = true; setOverlay("The host closed the room."); setChatState("off"); }
+  else if(d.type === "stopped"){ $("vid").srcObject = null; setOverlay("The host stopped sharing."); }
+  else if(d.type === "chat"){ addLine(d.name, d.text, false, d.name !== myName); }
+  else if(d.type === "sys"){ addLine("", d.text, true); }
+  else if(d.type === "welcome"){ myName = d.name; if(myPfp) pfps[myName] = myPfp; }
+  else if(d.type === "avatars"){ Object.keys(d.map||{}).forEach(k => { if(okPfp(d.map[k])) pfps[k] = d.map[k]; }); }
+  else if(d.type === "avatar"){ if(okPfp(d.pfp)) pfps[d.name] = d.pfp; }
 }
 
 $("leaveBtn").onclick = () => {
   if(isFull()){ if(stage.classList.contains("pseudo")) stage.classList.remove("pseudo"); else (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+  leaving = true;
+  clearTimeout(retryTimer); retryTimer = null;
   if(stream) stream.getTracks().forEach(t => t.stop());
-  if(peer) peer.destroy();
+  if(peer){
+    const p = peer;
+    if(isHost) broadcast({type:"bye"});
+    setTimeout(() => { try{ p.destroy(); }catch(e){} }, isHost ? 250 : 0);
+  }
+  joined = false; roomCode = ""; pendingMsgs.length = 0; setChatState("");
   stream = null; peer = null; hostConn = null; remoteCall = null;
   viewers.clear(); guestCount = 0; unread = 0;
   Object.keys(pfps).forEach(k => delete pfps[k]);
