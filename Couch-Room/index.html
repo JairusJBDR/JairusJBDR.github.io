@@ -470,13 +470,43 @@ function beep(){
   }catch(e){}
 }
 
+/* Make the video start at high bitrate instead of slowly ramping up, and prefer H.264 (hardware encoders = less glitching) */
+function tuneSdp(sdp, minK, startK, maxK, preferH264){
+  const nl = sdp.includes("\r\n") ? "\r\n" : "\n";
+  let lines = sdp.split(nl);
+  const media = new Set(), h264 = [];
+  lines.forEach(l => {
+    const m = l.match(/^a=rtpmap:(\d+) ([A-Za-z0-9]+)\/90000/);
+    if(m && /^(VP8|VP9|H264|AV1)$/i.test(m[2])){ media.add(m[1]); if(/^h264$/i.test(m[2])) h264.push(m[1]); }
+  });
+  const extra = `x-google-min-bitrate=${minK};x-google-start-bitrate=${startK};x-google-max-bitrate=${maxK}`;
+  const hasFmtp = new Set();
+  lines = lines.map(l => {
+    const m = l.match(/^a=fmtp:(\d+) (.*)$/);
+    if(m && media.has(m[1])){ hasFmtp.add(m[1]); return l + ";" + extra; }
+    return l;
+  });
+  const out = [];
+  lines.forEach(l => {
+    if(preferH264 && h264.length && l.startsWith("m=video ")){
+      const parts = l.split(" ");
+      const head = parts.slice(0,3), pts = parts.slice(3);
+      l = head.concat(h264.filter(x => pts.includes(x)), pts.filter(x => !h264.includes(x))).join(" ");
+    }
+    out.push(l);
+    const m = l.match(/^a=rtpmap:(\d+) /);
+    if(m && media.has(m[1]) && !hasFmtp.has(m[1])) out.push(`a=fmtp:${m[1]} ${extra}`);
+  });
+  return out.join(nl);
+}
+
 function callViewer(id){
   const v = viewers.get(id);
   if(!v || !stream) return;
   if(v.call) v.call.close();
-  v.call = peer.call(id, stream);
+  const q = qualParts();
+  v.call = peer.call(id, stream, {sdpTransform: sdp => tuneSdp(sdp, Math.round(q.bps/1000*0.4), Math.round(q.bps/1000*0.8), Math.round(q.bps/1000), true)});
   setTimeout(() => applyQuality(v.call), 1500);
-  setTimeout(() => applyQuality(v.call), 4500);
 }
 function qualParts(){
   const [h, bps] = $("qual").value.split(",").map(Number);
@@ -620,13 +650,12 @@ function joinRoom(code){
     conn.on("close", () => setOverlay("The host closed the room."));
   });
   peer.on("call", call => {
-    call.answer();
+    call.answer(undefined, {sdpTransform: sdp => tuneSdp(sdp, 2000, 5000, 12000, false)});
     remoteCall = call;
     call.on("stream", remote => {
       const v = $("vid");
       v.srcObject = remote; v.muted = false;
       applyDelay();
-      setTimeout(applyDelay, 1500);   // re-apply once receivers exist
       v.play().then(() => setOverlay("")).catch(() => {
         setOverlay("Tap to play");
         $("overlay").onclick = () => { v.play(); setOverlay(""); $("overlay").onclick = null; };
