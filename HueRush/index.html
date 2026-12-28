@@ -200,6 +200,12 @@ body.lite .shout{text-shadow:0 4px 0 #17243a!important}
 .av{width:1.6em;height:1.6em;border-radius:50%;object-fit:cover;vertical-align:middle}
 #home #pfpbtn .av{width:100%;height:100%;display:block}#win b .av{width:100%;height:100%}
 #upl{grid-column:1/-1;border:2px solid var(--ink,#17243a);border-radius:8px;padding:8px;text-align:center;font-weight:700;cursor:pointer}#pfperr{grid-column:1/-1}#pfperr:empty{display:none}
+.stackn{position:absolute;left:50%;top:40%;translate:-50% -50%;z-index:5;pointer-events:none;white-space:nowrap;font:400 1rem/1 "Lilita One",system-ui,sans-serif;color:#fff}
+.stackn b{display:block;-webkit-text-stroke:.09em var(--hot);paint-order:stroke fill;text-shadow:0 .08em 0 #000,0 0 .4em var(--hot)}
+.stackn.rage b{animation:rage .18s linear infinite alternate}
+@keyframes rage{from{rotate:-4deg;scale:1}to{rotate:4deg;scale:1.07}}
+body.lite .stackn b{text-shadow:0 .08em 0 #000!important}
+@media(prefers-reduced-motion:reduce){.stackn.rage b{animation:none}}
 </style>
 </head>
 <body>
@@ -519,7 +525,7 @@ function flipAll(){
  theme();pile.reverse();const t=pile.at(-1);color=t.c<0?Math.random()*4|0:t.c;
 }
 function knock(p){
- out[p]=true;ev={n:ev.n+1,shout:`☠ ${names[p]} is out!`};shout(ev.shout);brutal(8);deck.unshift(...hands[p]);hands[p]=[];
+ out[p]=true;ev={n:ev.n+1,shout:`☠ ${names[p]}${names[p]==='You'?' are':' is'} out!`};shout(ev.shout);brutal(8);deck.unshift(...hands[p]);hands[p]=[];
  const left=out.map((o,i)=>o?-1:i).filter(i=>i>=0);
  if(left.length===1){over=true;say(`${names[left[0]]} wins! Everyone else is knocked out.`)}
 }
@@ -658,6 +664,20 @@ function choose(c){
  if(c.c>=0)return mineDo({t:'play',id:c.id});
  pick=c;say('Choose a color.');render();
 }
+// the stacked draw total: bigger, redder and angrier as it grows
+let lastStack=0;
+function tower(){
+ const n=document.createElement('div'),t=document.createElement('b');
+ n.className='stackn'+(stack>=10?' rage':'');t.textContent='+'+stack;n.append(t);
+ n.style.fontSize=`${Math.min(9,2.4+stack*.22)}rem`;
+ n.style.setProperty('--hot',stack>=16?'#ff0048':stack>=10?'#d0021b':stack>=6?'#f4511e':'#f59e0b');
+ $('table').append(n);
+ const grew=stack>lastStack;lastStack=stack;
+ if(!grew||calm.matches||!$('home').hidden)return;
+ n.animate([{scale:3,opacity:0},{scale:.85,opacity:1,offset:.6},{scale:1.15,offset:.8},{scale:1,opacity:1}],{duration:500,delay:900,easing:'ease-in',fill:'backwards'});
+ const force=Math.min(20,stack);
+ if(!lite&&stack>=6)document.querySelector('main').animate([0,-1,.8,-.6,.4,0].map(x=>({translate:`${x*force}px 0`})),{duration:400,delay:1200});
+}
 function render(){
  const mine=!turn&&!over;
  theme();
@@ -689,6 +709,7 @@ function render(){
  heap.style.cssText='display:grid;padding:20px 30px';heap.append(...shown);
  const info=document.createElement('strong');info.textContent=`Color: ${SHAPES[color]} ${NAMES[color]}${stack?`, +${stack}`:''}`;
  $('drawspot').replaceChildren(d);$('table').replaceChildren(heap,info);
+ if(stack&&!over)tower();else lastStack=0;
  $('hand').replaceChildren(...[...hands[0]].sort((a,b)=>a.c-b.c).map(c=>el(c,()=>choose(c),!mine||!ok(c)||(drawn&&c!==drawn))));
  $('picker').replaceChildren(...(pick?NAMES.map((n,i)=>{
   const b=document.createElement('button');b.textContent=`${SHAPES[i]} ${n}`;b.style.cssText=`background:var(--c${i});color:#fff`;b.onclick=()=>{const id=pick.id;pick=null;mineDo({t:'play',id,color:i});render()};return b}):[]));
