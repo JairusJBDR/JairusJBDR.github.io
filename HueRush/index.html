@@ -206,6 +206,13 @@ body.lite .shout{text-shadow:0 4px 0 #17243a!important}
 @keyframes rage{from{rotate:-4deg;scale:1}to{rotate:4deg;scale:1.07}}
 body.lite .stackn b{text-shadow:0 .08em 0 #000!important}
 @media(prefers-reduced-motion:reduce){.stackn.rage b{animation:none}}
+#yourturn{width:max-content;margin:2px auto 6px;padding:3px 18px;border-radius:999px;background:#ffd23f;color:#17243a;border:2px solid #17243a;font:400 1.1rem/1.3 "Lilita One",system-ui,sans-serif;box-shadow:0 0 16px #ffd23f;animation:yourturn .8s ease-in-out infinite alternate}
+#yourturn.off{visibility:hidden}
+#hand{border-radius:18px;outline:3px solid transparent;outline-offset:-3px;padding-top:14px}
+#hand.mine{outline-color:#ffd23f;background:#ffd23f26}
+@keyframes yourturn{to{translate:0 4px}}
+@media(prefers-reduced-motion:reduce){#yourturn{animation:none}}
+@media(max-width:500px){#yourturn{font-size:.95rem;margin:0 auto 4px}#hand{padding-top:8px}}
 </style>
 </head>
 <body>
@@ -253,6 +260,7 @@ body.lite .stackn b{text-shadow:0 .08em 0 #000!important}
 <div class="row" id="rbar"><button id="rtoggle" aria-label="Reactions" aria-expanded="false" aria-controls="react"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 4 8 0M9 9v1M15 9v1"/></svg></button><div id="react" hidden role="group" aria-label="Quick reactions"><button aria-label="Laugh">😂</button><button aria-label="Wow">😮</button><button aria-label="Angry">😡</button><button aria-label="Nice one">👏</button><button aria-label="Cool">😎</button><button aria-label="Cry">😭</button><button aria-label="Skull">💀</button><button aria-label="Fire">🔥</button><button aria-label="Rolling">🤣</button><button aria-label="Party">🥳</button><button aria-label="Smirk">😏</button><button aria-label="Clown">🤡</button><button aria-label="Eyes">👀</button><button aria-label="Scream">😱</button><button aria-label="Love">❤️</button><button aria-label="Chicken">🐔</button></div></div>
 
 <div class="row" id="actions"><strong id="count"></strong><span id="clock" role="timer"></span><button id="call">Last card!</button><button id="pass" hidden>Keep card and pass</button></div>
+<div id="yourturn" class="off" aria-hidden="true">▼ Your turn ▼</div>
 <div class="row" id="hand"></div>
 <div id="msg" aria-live="polite"></div>
 </main>
@@ -730,6 +738,7 @@ fit();
   if(net?.host&&net.live)lobbyT=setTimeout(toLobby,5000);
  }
  sndOver=over;
+ $('yourturn').classList.toggle('off',!mine);$('hand').classList.toggle('mine',mine);
  $('msg').textContent=note+(mine?' Your turn.':'');
  sync();
 }
