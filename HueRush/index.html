@@ -467,10 +467,13 @@ function place(target,from){
  g.tabIndex=-1;g.setAttribute('aria-hidden','true');
  g.style.cssText+=';position:fixed;left:0;top:0;margin:0;z-index:18;pointer-events:none';
  document.body.append(g);
- const at=(r,k,turn)=>`translate(${r.left+r.width/2-34}px,${r.top+r.height/2-50}px) scale(${k}) rotate(${turn}deg)`;
- const a=Math.max(.5,from.height/100),z=Math.max(.5,Math.min(1,to.width/68));
- target.animate([{opacity:0},{opacity:0}],{duration:520});
- g.animate([{transform:at(from,a,0)},{transform:at(to,1.35,200),offset:.6},{transform:at(to,z,360+(target.card.pose?.r||0))}],{duration:520,easing:'ease-out',fill:'both'}).onfinish=()=>g.remove();
+ // lift slightly, then lay it flat on the tilted pile at the angle it will rest at
+ const r=target.card.pose?.r||0,rad=Math.abs(r)*Math.PI/180;
+ const z=to.width/(68*Math.cos(rad)+100*Math.sin(rad)),a=Math.max(.5,from.height/100);
+ const at=(x,y,k,tip,turn)=>`translate(${x-34}px,${y-50}px) perspective(600px) scale(${k}) rotateX(${tip}deg) rotate(${turn}deg)`;
+ const x0=from.left+from.width/2,y0=from.top+from.height/2,x1=to.left+to.width/2,y1=to.top+to.height/2;
+ target.animate([{opacity:0},{opacity:0}],{duration:400});
+ g.animate([{transform:at(x0,y0,a,0,0)},{transform:at((x0+x1)/2,(y0+y1)/2-24,(a+z)/2*1.08,20,r*.6),offset:.55},{transform:at(x1,y1,z,40,r)}],{duration:400,easing:'cubic-bezier(.3,.6,.4,1)',fill:'both'}).onfinish=()=>g.remove();
 }
 function slide(target,from,delay){
  if(calm.matches||!$('home').hidden)return;
