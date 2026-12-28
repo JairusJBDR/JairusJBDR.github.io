@@ -853,6 +853,7 @@ function hostHears(snap){
   if(!net.live&&seats.length<4&&!seats.some(x=>x.id===p.id))seats.push({id:p.id,name:String(p.name).slice(0,12),pfp:pic(p.pfp)});
   const i=seats.findIndex(x=>x.id===p.id),a=p.a;
   if(i>0&&!net.live)seats[i].pfp=pic(p.pfp);
+  if(i>0&&seats[i].left){delete seats[i].left;seats[i].bot=false;isBot[i]=false;if(i===turn)clearTimeout(timer)}
   if(i<0||!a||net.last[p.id]===a.k)continue;
   net.last[p.id]=a.k;
   if(a.t==='addbot'||a.t==='rmbot')botSeat(a.t==='addbot',a.id);
@@ -863,7 +864,7 @@ function hostHears(snap){
  seats.slice(1).forEach(x=>{
   if(x.bot||players.some(p=>p.id===x.id))return;
   if(!net.live)return seats.splice(seats.indexOf(x),1);
-  const i=seats.indexOf(x);x.bot=true;isBot[i]=true;if(i===turn)timer=setTimeout(bot,900);
+  const i=seats.indexOf(x);x.bot=x.left=true;isBot[i]=true;if(i===turn)timer=setTimeout(bot,900);
  });
  if(before!==JSON.stringify(seats)){lobbyUI();sync()}
 }
@@ -899,20 +900,19 @@ function guestHears(snap){
 function openLink(host,code){
  return new Promise((done,fail)=>{
   const id='huerush-room-'+code,peer=host?new Peer(id):new Peer(),conns=new Set();
-  let last,onRoom,onPlayers,open=false;
-  const close=()=>{open=false;onRoom=onPlayers=null;peer.destroy()};
+  let last,onRoom,onPlayers,open=false,ver=0,beat;
+  const close=()=>{open=false;clearInterval(beat);onRoom=onPlayers=null;peer.destroy()};
   const stop=e=>{clearTimeout(wait);close();fail(e)};
   const wait=setTimeout(()=>stop({type:'timeout'}),12000);
   const tell=()=>onPlayers?.({docs:[...conns].filter(c=>c.msg).map(c=>({data:()=>c.msg}))});
   const room=()=>last&&onRoom?.({exists:true,data:()=>last});
-  const gone=()=>onRoom?.({exists:false});
   const ready=me=>{
    open=true;clearTimeout(wait);
    done({close,me,
-    ref:{set:async d=>{last=d;conns.forEach(c=>c.open&&c.send(d))},delete:async()=>close(),onSnapshot:f=>{onRoom=f;room();return()=>onRoom=null}},
+    ref:{set:async d=>{last={...d,v:++ver};conns.forEach(c=>{try{c.open&&c.send(last)}catch(e){}})},delete:async()=>{conns.forEach(c=>c.open&&c.send({bye:1}));setTimeout(close,300)},onSnapshot:f=>{onRoom=f;room();return()=>onRoom=null}},
     players:{onSnapshot:f=>{onPlayers=f;tell();return()=>onPlayers=null}}});
   };
-  peer.on('error',e=>{if(!open)stop(e)});
+  peer.on('error',e=>{if(!open)stop(e)});// errors after joining are handled by the guest's redial
   peer.on('disconnected',()=>{if(open&&!peer.destroyed)peer.reconnect()});
   addEventListener('pagehide',close);
   peer.on('open',()=>{
@@ -921,15 +921,50 @@ function openLink(host,code){
     peer.on('connection',c=>{
      const drop=()=>{conns.delete(c);tell()};
      c.on('open',()=>{conns.add(c);if(last)c.send(last)});
-     c.on('data',m=>{if(m&&m.id!==uid){c.msg=m;tell()}});
+     c.on('data',m=>{
+      if(!m)return;
+      if('ping' in m){
+       // resend the room if this player missed it, and seat anyone still waiting
+       if(c.open)c.send(last&&m.ping!==last.v?last:{ok:1});
+       return tell();
+      }
+      if(m.id===uid)return;
+      // a player who reconnected replaces their old connection
+      for(const o of conns)if(o!==c&&o.msg?.id===m.id){conns.delete(o);o.close()}
+      c.msg=m;tell();
+     });
      c.on('close',drop);c.on('error',drop);
     });
     return ready(null);
    }
-   const c=peer.connect(id,{reliable:true});
-   c.on('data',d=>{last=d;room()});
-   c.on('close',gone);
-   c.on('open',()=>ready({set:async m=>c.send(m),delete:async()=>setTimeout(close,100)}));
+   let c,hello,heard=Date.now(),tries=0;
+   const dial=()=>{
+    const n=c=peer.connect(id,{reliable:true});
+    heard=Date.now();
+    n.on('data',d=>{
+     if(n!==c)return;
+     if(d.bye)return close0();
+     heard=Date.now();tries=0;
+     if(d.ok||d.v===last?.v)return;
+     last=d;room();
+    });
+    n.on('open',()=>{
+     if(n!==c)return;
+     if(open){if(hello)n.send(hello)}
+     else ready({set:async m=>{hello={...m,a:null};if(c.open)c.send(m)},delete:async()=>setTimeout(close,100)});
+    });
+   };
+   dial();
+   // check in every 2s; redial if the host has gone quiet
+   beat=setInterval(()=>{
+    if(!open)return;
+    const quiet=Date.now()-heard;
+    if(c.open&&quiet<8000)return c.send({ping:last?.v??0});
+    if(!c.open&&quiet<4000)return;
+    if(++tries>5){close0();return}
+    const old=c;dial();old.close();
+   },2000);
+   const close0=()=>{const f=onRoom;close();f?.({exists:false})};
   });
  });
 }
