@@ -79,6 +79,8 @@ button:disabled{opacity:.4;cursor:default}
 #tabs button{padding:8px 4px}
 .link{display:block;margin-bottom:8px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-align:center;text-decoration:none;font-weight:800}
 .link.sup{background:var(--hot);color:#201a10}.link:hover{filter:brightness(1.2)}.link:focus-visible{outline:2px solid var(--hot)}
+#tsbar{display:flex;align-items:center;gap:10px;height:30px;padding:0 12px;font-size:12px;color:var(--dim)}
+#tsbar input:disabled{opacity:.35}#ph{bottom:30px!important}
 </style></head><body>
 <div id="splash" role="status" aria-label="Loading VoxBox"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#20222a"/><g><rect x="9" y="26" width="6" height="12" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;24;28" dur="2.4s" begin="-2.40s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;16;8" dur="2.4s" begin="-2.40s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="19" y="18" width="6" height="28" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;16;28" dur="2.4s" begin="-2.16s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;32;8" dur="2.4s" begin="-2.16s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="29" y="10" width="6" height="44" rx="3" fill="#ffb347"><animate attributeName="y" values="28;8;28" dur="2.4s" begin="-1.92s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;48;8" dur="2.4s" begin="-1.92s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="39" y="20" width="6" height="24" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;18;28" dur="2.4s" begin="-1.68s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;28;8" dur="2.4s" begin="-1.68s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="49" y="27" width="6" height="10" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;25;28" dur="2.4s" begin="-1.44s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;14;8" dur="2.4s" begin="-1.44s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect></g></svg><span>VoxBox</span></div>
 <script>(()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('#splash animate').forEach(a=>a.remove());const t=Date.now(),done=()=>setTimeout(()=>{const e=document.getElementById('splash');e.classList.add('done');setTimeout(()=>e.remove(),500)},Math.max(0,2600-(Date.now()-t)));document.readyState==='complete'?done():addEventListener('load',done)})()</script>
@@ -89,7 +91,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="app"><main id="center">
 <div id="arr">
 <div class="tr"><div class="th"><img id="thpic" alt="" width="40" height="40" hidden><b id="vname">Vocal</b><button id="mute" aria-pressed="false" title="Mute vocal">M</button></div><canvas id="mini" width="1000" height="56"></canvas></div>
-<div class="tr"><div class="th"><b id="bname">Backing</b><label class="up" title="Load backing audio">Load<input type="file" id="bfile" accept="audio/*"></label><button id="bmute" aria-pressed="false" title="Mute backing">M</button></div><canvas id="bwave" width="1000" height="56"></canvas></div><div id="ph"></div></div>
+<div class="tr"><div class="th"><b id="bname">Backing</b><label class="up" title="Load backing audio">Load<input type="file" id="bfile" accept="audio/*"></label><button id="bmute" aria-pressed="false" title="Mute backing">M</button></div><canvas id="bwave" width="1000" height="56"></canvas></div><div id="ph"></div><div id="tsbar"><span>Scroll tracks</span><input type="range" id="tscroll" min="0" max="0" value="0" aria-label="Scroll tracks"></div></div>
 <div id="tools"><h2>Piano roll</h2><button id="selb" aria-pressed="false">Select</button><button id="sall">Select all</button><span id="selbar" hidden><button data-m="-1,0" aria-label="Move earlier">←</button> <button data-m="1,0" aria-label="Move later">→</button> <button data-m="0,1" aria-label="Move up">↑</button> <button data-m="0,-1" aria-label="Move down">↓</button> <button id="sdel">Delete</button> <output id="scount"></output></span><button id="ust">Export UST</button><button id="mid_">Export MIDI</button><label class="up" style="margin:0;width:auto">Import UST / MIDI<input type="file" id="songin" accept=".ust,.mid,.midi,.zip"></label><span id="songmsg" role="status"></span><div id="sliders"><label>Line sharpness<input type="range" id="sharp" min="0" max="100" value="65"></label><label class="z">Width<input type="range" id="zoom" min="16" max="144" value="48"></label><label class="z">Height<input type="range" id="zoomh" min="18" max="64" value="28"></label></div></div>
 <div id="scroll"><canvas id="pk" width="44" height="1372" aria-hidden="true"></canvas><canvas id="roll" width="1" height="1" style="width:1536px;height:1372px" aria-label="Piano roll"></canvas><div id="head"></div><label id="nsl" style="display:none">Sharp<input type="range" id="nsharp" min="0" max="100" aria-label="Line sharpness of this note"></label></div><canvas id="view" aria-hidden="true"></canvas>
 <div id="khandle" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the keyboard" tabindex="0" title="Drag to resize the keyboard"></div><div id="keys"></div></main>
@@ -222,7 +224,7 @@ const ls=len*.4|0,le=len*.65|0,x=Math.min(r*.06|0,le-ls),hz=pitch(o.slice(len*.2
 for(let i=0;i<x;i++){const t=i/x;o[le-x+i]=o[le-x+i]*Math.sqrt(1-t)+o[ls-x+i]*Math.sqrt(t)}
 return{buf:b,hz:hz||220,guess:!hz,mine:true,ls:ls/r,le:le/r}}
 let lines=false;
-let H=28,W=48,COLS=32;const TOP=24,NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+let H=28,W=48,COLS=32;const MAXX=160000;const TOP=24,NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 let notes=[0,2,4,5,7,9,11,12].map((n,i)=>({x:i*2,n,len:2})),size=2,timers=[],live=new Set(),head=-1;
 function grow(){const end=notes.reduce((a,m)=>Math.max(a,m.x+m.len),0),c=$('roll');COLS=Math.max(32,(Math.ceil(end/16)+1)*16);c.style.width=COLS*W+'px';c.style.height=49*H+'px';$('pk').style.height=$('head').style.height=49*H+'px'}
 function view(){const sc=$('scroll'),c=$('view'),d=devicePixelRatio||1,w=Math.max(0,sc.clientWidth-44),h=sc.clientHeight;
@@ -230,7 +232,7 @@ c.style.cssText='left:'+(sc.offsetLeft+44)+'px;top:'+sc.offsetTop+'px;width:'+w+
 if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
 const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(d,0,0,d,-sc.scrollLeft*d,-sc.scrollTop*d);return g}
 function roll(){grow();const g=view(),vx=$('scroll').scrollLeft,vw=$('scroll').clientWidth;for(let r=0;r<49;r++){const n=TOP-r,p=((n%12)+12)%12;g.fillStyle=[1,3,6,8,10].includes(p)?'#30353a':'#3a4046';g.fillRect(0,r*H,COLS*W,H-1)}
-for(let x=0;x<=COLS;x++){g.fillStyle=x%8?'#4b535b':'#9aa4ad';g.fillRect(x*W,0,1,49*H)}
+for(let x=Math.floor(vx/W),z=Math.min(COLS,Math.ceil((vx+vw)/W));x<=z;x++){g.fillStyle=x%8?'#4b535b':'#9aa4ad';g.fillRect(x*W,0,1,49*H)}
 g.font='12px sans-serif';
 const q=[...notes].sort((a,b)=>a.x-b.x);q.forEach((m,i)=>{if((m.x+m.len)*W<vx||m.x*W>vx+vw)return;const y=(TOP-m.n)*H,p=q[i-1];g.fillStyle=head===i?'#ffb347':multi.has(m)?'#ffe66d':m===pick?'#b9fff7':'#46d3c8';g.fillRect(m.x*W+1,y,m.len*W-2,H-1);g.fillStyle='#10282a';g.fillText(words.length?words[i%words.length]:name(typeof sel==='number'?sel:0),m.x*W+5,y+14);
 g.strokeStyle='#ffe08a';g.lineWidth=2;g.lineJoin=g.lineCap='round';g.beginPath();const b=pts(m,p);g.moveTo(m.x*W,y+H/2-b[0]*H);for(let k=1;k<b.length;k++)for(let i=1;i<=16;i++){const t=times(m),f=t[k-1]+(t[k]-t[k-1])*i/16;g.lineTo((m.x+f*m.len)*W,y+H/2-val(m,b,k,i/16)*H)}g.stroke();g.lineWidth=1;if(lines&&m===pick)b.forEach((o,j)=>{g.fillStyle='#ffe08a';g.beginPath();g.arc((m.x+times(m)[j]*m.len)*W,y+H/2-o*H,6,0,7);g.fill()})});if(box){g.strokeStyle='#fff';g.setLineDash([5,4]);g.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);g.setLineDash([])}if(pick&&!lines){g.fillStyle='#fff';g.fillRect((pick.x+pick.len)*W-8,(TOP-pick.n)*H,8,H-1);g.fillStyle='#25184a';g.fillRect((pick.x+pick.len)*W-5,(TOP-pick.n)*H+4,2,H-9)}for(const i of icons()){g.fillStyle=i.k==='✎'&&lines?'#ffb347':'#fff';g.beginPath();g.arc(i.x,i.y,13,0,7);g.fill();g.fillStyle='#25184a';g.font='18px sans-serif';g.textAlign='center';if(i.k==='del'){g.save();g.translate(i.x-9,i.y-9);g.scale(.75,.75);g.strokeStyle='#c0261c';g.lineWidth=2.4;g.stroke(new Path2D('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'));g.restore()}else g.fillText(i.k,i.x,i.y+6);g.textAlign='start';g.font='12px sans-serif'}}
@@ -326,11 +328,13 @@ const show=()=>{k.style.setProperty('--v',(i.value-i.min)/(i.max-i.min));k.setAt
 let y=null,v0;k.onpointerdown=e=>{e.preventDefault();y=e.clientY;v0=+i.value;k.setPointerCapture(e.pointerId)};k.onpointermove=e=>{if(y!==null)set(v0+Math.round((y-e.clientY)/150*(i.max-i.min)))};k.onpointerup=k.onpointercancel=()=>y=null;
 k.ondblclick=()=>set(d);k.onkeydown=e=>{const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(s){e.preventDefault();set(+i.value+s)}};l.onclick=e=>e.preventDefault();show()});
 const bg=new Audio();let bmuted=false;
-let peaks=[];
-function backDraw(){const g=$('bwave').getContext('2d'),total=COLS*15/+$('bpm').value;g.clearRect(0,0,1000,56);g.fillStyle='#7c9cff';if(!peaks.length)return;
-for(let x=0;x<1000;x+=2){const a=x/1000*total*50|0,z=Math.max(a+1,(x+2)/1000*total*50|0);if(a>=peaks.length)break;let m=0;for(let j=a;j<z&&j<peaks.length;j++)m=Math.max(m,peaks[j]);g.fillRect(x,28-m*26,1.5,m*52+1)}}
+let peaks=[],tx=0;const span=()=>Math.min(COLS,256);
+function placePh(x){const mc=$('mini'),f=(x-tx)/span();$('ph').style.display=mc.offsetParent&&f>=0&&f<=1?'block':'none';$('ph').style.left=mc.offsetLeft+f*(mc.clientWidth-2)+'px'}
+function trk(v){tx=Math.max(0,Math.min(COLS-span(),Math.round(v)));mini();backDraw();if(!playing&&seek!==null)placePh(Math.min(seek,COLS))}
+function backDraw(){const g=$('bwave').getContext('2d'),total=span()*15/+$('bpm').value,from=tx*15/+$('bpm').value;g.clearRect(0,0,1000,56);g.fillStyle='#7c9cff';if(!peaks.length)return;
+for(let x=0;x<1000;x+=2){const a=(from+x/1000*total)*50|0,z=Math.max(a+1,(from+(x+2)/1000*total)*50|0);if(a>=peaks.length)break;let m=0;for(let j=a;j<z&&j<peaks.length;j++)m=Math.max(m,peaks[j]);g.fillRect(x,28-m*26,1.5,m*52+1)}}
 let shown='';$('bpm').addEventListener('input',()=>backDraw());
-function mini(){if(shown!==COLS+''){shown=COLS+'';backDraw()}const g=$('mini').getContext('2d');g.clearRect(0,0,1000,56);g.fillStyle='#46d3c8';for(const m of notes)g.fillRect(m.x/COLS*1000,28-(m.n)*1.1,Math.max(2,m.len/COLS*1000-2),3)}
+function mini(){tx=Math.min(tx,COLS-span());const t=$('tscroll');t.max=COLS-span();t.value=tx;t.disabled=COLS<=span();t.style.setProperty('--p',(COLS>span()?tx/(COLS-span())*100:0)+'%');if(shown!==COLS+':'+tx){shown=COLS+':'+tx;backDraw()}const g=$('mini').getContext('2d');g.clearRect(0,0,1000,56);g.fillStyle='#46d3c8';const k=1000/span();for(const m of notes)if(m.x+m.len>tx&&m.x<tx+span())g.fillRect((m.x-tx)*k,28-(m.n)*1.1,Math.max(2,m.len*k-2),3)}
 const draw0=roll;roll=()=>{draw0();mini()};mini();
 $('scroll').addEventListener('scroll',()=>draw0());new ResizeObserver(()=>draw0()).observe($('scroll'));
 $('mute').onclick=()=>{muted=!muted;$('mute').setAttribute('aria-pressed',muted);tune()};
@@ -338,7 +342,7 @@ $('bmute').onclick=()=>{bmuted=!bmuted;bg.muted=bmuted;$('bmute').setAttribute('
 $('bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;halt();try{const au=await ctx().decodeAudioData(await f.arrayBuffer()),d=au.getChannelData(0),n=Math.ceil(au.duration*50),k=d.length/n;
 peaks=[];for(let x=0;x<n;x++){let m=0;for(let j=x*k|0;j<(x+1)*k;j++)m=Math.max(m,Math.abs(d[j]||0));peaks.push(m)}backDraw();if(bg.src)URL.revokeObjectURL(bg.src);bg.src=URL.createObjectURL(f);$('bname').textContent=f.name}catch(err){$('bname').textContent='Can’t read file'}};
 let t0=0,x0=0,playing=false,seek=null,raf=0;
-function tick(){if(!timers.length){playing=false;bg.pause();$('head').style.display=$('ph').style.display='none';if(seek!==null)showLine();return}const u=15/+$('bpm').value,t=(performance.now()-t0)/1000,all=x0*u+t;$('head').style.display='block';const hx=44+(x0+t/u)*W;$('head').style.left=hx+'px';const mc=$('mini');$('ph').style.display=mc.offsetParent?'block':'none';$('ph').style.left=mc.offsetLeft+Math.min(1,(x0+t/u)/COLS)*(mc.clientWidth-2)+'px';$('scroll').scrollLeft=Math.max(0,hx-$('scroll').clientWidth*.4);$('time').textContent=String(all/60|0).padStart(2,'0')+':'+(all%60).toFixed(1).padStart(4,'0');raf=requestAnimationFrame(tick)}
+function tick(){if(!timers.length){playing=false;bg.pause();$('head').style.display=$('ph').style.display='none';if(seek!==null)showLine();return}const u=15/+$('bpm').value,t=(performance.now()-t0)/1000,all=x0*u+t;$('head').style.display='block';const hx=44+(x0+t/u)*W;$('head').style.left=hx+'px';const pos=x0+t/u;if(pos<tx||pos>tx+span())trk(pos);placePh(pos);$('scroll').scrollLeft=Math.max(0,hx-$('scroll').clientWidth*.4);$('time').textContent=String(all/60|0).padStart(2,'0')+':'+(all%60).toFixed(1).padStart(4,'0');raf=requestAnimationFrame(tick)}
 $('play').addEventListener('click',()=>{if(!timers.length||playing)return;playing=true;t0=performance.now();x0=seek??Math.min(...notes.map(m=>m.x));if(bg.src){const at=x0*15/+$('bpm').value;if(!(at>=bg.duration)){bg.currentTime=at;bg.play().catch(()=>{})}}tick()});
 let hist=[JSON.stringify(notes)],at_=0;
 const marks=()=>{$('undo').disabled=!at_;$('redo').disabled=at_===hist.length-1};
@@ -492,8 +496,8 @@ if(!all.length)throw'There’s no UST or MIDI file in that zip.';
 const{out,bpm}=/\.ust$/i.test(name)?readUst(d):readMidi(d);
 const q=[];let lost=0,long=0;
 for(const m of out.sort((a,b)=>a.s-b.s||b.key-a.key)){const x=Math.round(m.s),z=Math.max(x+1,Math.round(m.e)),p=q[q.length-1];
-if(x>=896){long++;continue}if(p&&x<=p.x){lost++;continue}if(p&&p.x+p.len>x)p.len=x-p.x;
-q.push({x,len:Math.min(z,896)-x,n:m.key-60-12*P.oct,ly:m.ly})}
+if(x>=MAXX){long++;continue}if(p&&x<=p.x){lost++;continue}if(p&&p.x+p.len>x)p.len=x-p.x;
+q.push({x,len:Math.min(z,MAXX)-x,n:m.key-60-12*P.oct,ly:m.ly})}
 if(!q.length)throw'No notes found in that file.';
 const ns=q.map(m=>m.n),shift=Math.round((Math.min(...ns)+Math.max(...ns))/24)*12;
 for(const m of q){m.n-=shift;while(m.n>TOP)m.n-=12;while(m.n<TOP-48)m.n+=12}
@@ -504,14 +508,14 @@ notes=q.map(({x,n,len})=>({x,n,len}));pick=null;lines=false;
 if(bpm){$('bpm').value=Math.round(bpm);$('bpm').dispatchEvent(new Event('input',{bubbles:true}))}
 size_();roll();commit();fills();
 $('scroll').scrollLeft=0;$('scroll').scrollTop=Math.max(0,(TOP-Math.max(...notes.map(m=>m.n))-2)*H);
-note('Imported '+notes.length+' notes from '+name.split('/').pop()+'.'+(shift?' Moved '+Math.abs(shift/12)+' octave(s) '+(shift>0?'down':'up')+' to fit.':'')+(lost?' Dropped '+lost+' overlapping notes.':'')+(long?' Cut '+long+' notes past bar 56.':''))
+note('Imported '+notes.length+' notes from '+name.split('/').pop()+'.'+(shift?' Moved '+Math.abs(shift/12)+' octave(s) '+(shift>0?'down':'up')+' to fit.':'')+(lost?' Dropped '+lost+' overlapping notes.':'')+(long?' Cut '+long+' notes past bar 10,000.':''))
 }catch(err){note(typeof err==='string'?err:'Couldn’t read that file.')}};
 
-function showLine(){const x=Math.min(seek??0,COLS),mc=$('mini'),sec=x*15/+$('bpm').value;
-$('ph').style.display=mc.offsetParent?'block':'none';$('ph').style.left=mc.offsetLeft+x/COLS*(mc.clientWidth-2)+'px';$('head').style.display='block';$('head').style.left=44+x*W+'px';
+function showLine(){const x=Math.min(seek??0,COLS),sec=x*15/+$('bpm').value;
+placePh(x);$('head').style.display='block';$('head').style.left=44+x*W+'px';
 $('time').textContent=String(sec/60|0).padStart(2,'0')+':'+(sec%60).toFixed(1).padStart(4,'0')}
 let dragLine=false,resume=false;
-function moveLine(e){const r=$('mini').getBoundingClientRect();seek=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*COLS;showLine();$('scroll').scrollLeft=Math.max(0,seek*W-$('scroll').clientWidth*.4)}
+function moveLine(e){const r=$('mini').getBoundingClientRect();seek=tx+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*span();showLine();$('scroll').scrollLeft=Math.max(0,seek*W-$('scroll').clientWidth*.4)}
 $('arr').addEventListener('pointerdown',e=>{if(e.target.tagName!=='CANVAS')return;e.preventDefault();dragLine=true;resume=timers.length>0;
 if(resume||playing){halt();cancelAnimationFrame(raf);playing=false;bg.pause()}e.target.setPointerCapture(e.pointerId);moveLine(e)});
 $('arr').addEventListener('pointermove',e=>{if(dragLine)moveLine(e)});
@@ -526,7 +530,7 @@ function setMode(on){selMode=on;if(!on)multi.clear();pick=null;lines=false;box=n
 $('selb').onclick=()=>setMode(!selMode);
 $('sall').onclick=()=>{halt();setMode(true);multi=new Set(notes);selUI();roll()};
 function shift(from,dx,dn){const g=[...from.keys()];if(!g.length)return;
-dx=Math.max(dx,-Math.min(...g.map(m=>from.get(m).x)));dx=Math.min(dx,896-Math.max(...g.map(m=>from.get(m).x+m.len)));
+dx=Math.max(dx,-Math.min(...g.map(m=>from.get(m).x)));dx=Math.min(dx,MAXX-Math.max(...g.map(m=>from.get(m).x+m.len)));
 dn=Math.max(dn,TOP-48-Math.min(...g.map(m=>from.get(m).n)));dn=Math.min(dn,TOP-Math.max(...g.map(m=>from.get(m).n)));
 const others=notes.filter(m=>!from.has(m));if(g.some(m=>{const x=from.get(m).x+dx;return others.some(o=>x<o.x+o.len&&x+m.len>o.x)}))return;
 for(const m of g){m.x=from.get(m).x+dx;m.n=from.get(m).n+dn}roll()}
@@ -575,4 +579,7 @@ try{const w=JSON.parse(localStorage.getItem('work'));if(w){const put=(i,v)=>{if(
 knobs().forEach((i,j)=>put(i,w.k[j]));SL.forEach((i,j)=>put($(i),w.s[j]));notes=w.notes;hist.length=0;hist.push(JSON.stringify(notes));at_=0;marks();roll()}}catch(e){}
 setInterval(saveWork,1000);addEventListener('pagehide',saveWork);addEventListener('visibilitychange',saveWork);
 $('sreset').onclick=()=>{document.querySelectorAll('#ctl .knob').forEach(k=>k.ondblclick());if(arp)$('arp').click()};
+$('tscroll').oninput=()=>trk(+$('tscroll').value);
+$('arr').addEventListener('wheel',e=>{const d=e.shiftKey?e.deltaX||e.deltaY:e.deltaX;if(COLS<=span()||!d||(!e.shiftKey&&Math.abs(d)<Math.abs(e.deltaY)))return;e.preventDefault();trk(tx+d/4)},{passive:false});
+let lastSL=$('scroll').scrollLeft;$('scroll').addEventListener('scroll',()=>{const sc=$('scroll');if(sc.scrollLeft===lastSL)return;lastSL=sc.scrollLeft;const a=lastSL/W,z=a+(sc.clientWidth-44)/W;if(!playing&&!dragLine&&(z<tx||a>tx+span()))trk(a)});
 </script></body></html>
