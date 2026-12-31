@@ -58,7 +58,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 @media(min-width:900px) and (min-height:520px){
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 #app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr)}
-#scroll{flex:1;height:auto;min-height:0}#app.wide{grid-template-columns:minmax(0,1fr)}#keys{height:clamp(90px,17vh,170px)}}
+#scroll{flex:1;height:auto;min-height:0}#app.wide{grid-template-columns:minmax(0,1fr)}#keys{height:var(--kh,clamp(90px,17vh,170px))}
+#khandle{height:12px;flex:none;cursor:ns-resize;touch-action:none;background:var(--line);position:relative}#khandle::after{content:"";position:absolute;left:calc(50% - 22px);top:4px;width:44px;height:4px;border-radius:2px;background:var(--dim)}#khandle:has(+#keys[style*="none"]){display:none}}
 #views{display:flex;align-items:center;gap:4px;color:var(--dim)}#views button{min-width:0!important}
 button:disabled{opacity:.4;cursor:default}
 #top #undo,#top #redo{min-width:40px}
@@ -81,7 +82,7 @@ button:disabled{opacity:.4;cursor:default}
 <div class="tr"><div class="th"><b id="bname">Backing</b><label class="up" title="Load backing audio">Load<input type="file" id="bfile" accept="audio/*"></label><button id="bmute" aria-pressed="false" title="Mute backing">M</button></div><canvas id="bwave" width="1000" height="56"></canvas></div><div id="ph"></div></div>
 <div id="tools"><h2>Piano roll</h2><button id="selb" aria-pressed="false">Select</button><button id="sall">Select all</button><span id="selbar" hidden><button data-m="-1,0" aria-label="Move earlier">←</button> <button data-m="1,0" aria-label="Move later">→</button> <button data-m="0,1" aria-label="Move up">↑</button> <button data-m="0,-1" aria-label="Move down">↓</button> <button id="sdel">Delete</button> <output id="scount"></output></span><button id="ust">Export UST</button><button id="mid_">Export MIDI</button><label class="up" style="margin:0;width:auto">Import UST / MIDI<input type="file" id="songin" accept=".ust,.mid,.midi,.zip"></label><span id="songmsg" role="status"></span><div id="sliders"><label>Line sharpness<input type="range" id="sharp" min="0" max="100" value="65"></label><label class="z">Width<input type="range" id="zoom" min="16" max="144" value="48"></label><label class="z">Height<input type="range" id="zoomh" min="18" max="64" value="28"></label></div></div>
 <div id="scroll"><canvas id="pk" width="44" height="1372" aria-hidden="true"></canvas><canvas id="roll" width="1" height="1" style="width:1536px;height:1372px" aria-label="Piano roll"></canvas><div id="head"></div><label id="nsl" style="display:none">Sharp<input type="range" id="nsharp" min="0" max="100" aria-label="Line sharpness of this note"></label></div><canvas id="view" aria-hidden="true"></canvas>
-<div id="keys"></div></main>
+<div id="khandle" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the keyboard" tabindex="0" title="Drag to resize the keyboard"></div><div id="keys"></div></main>
 <aside id="side"><div id="tabs"><button data-t="snd" aria-pressed="true">Sound</button><button data-t="ly" aria-pressed="false">Lyrics</button><button data-t="a" aria-pressed="false">Voice bank</button></div>
 <div class="page" id="snd"><button id="arp" aria-pressed="false">Arpeggiator: off</button><div id="ctl"></div>
 <h2>How to edit notes</h2><p style="color:var(--dim)">Tap the grid to add a note. Tap it to select, drag the white end to resize, tap again to unselect. The trash button beside ✎ deletes the selected note. Hold, then drag to move. The ✎ icon edits the pitch line.</p></div>
@@ -181,8 +182,8 @@ function on(id,n){off(id);ctx();const el=$('keys').querySelector('[data-n="'+n+'
 function off(id){const h=held[id];if(!h)return;delete held[id];h.v&&stop(h.v);h.el.classList.remove('on')}
 function run(){clearInterval(timer);timer=setInterval(()=>{const q=Object.values(held).map(h=>h.n).sort((a,b)=>a-b);if(!q.length)return;const v=voice(q[step++%q.length]);setTimeout(()=>stop(v),600/P.spd)},1000/P.spd)}
 $('arp').onclick=()=>{Object.keys(held).forEach(off);arp=!arp;clearInterval(timer);if(arp)run();$('arp').textContent='Arpeggiator: '+(arp?'on':'off');$('arp').setAttribute('aria-pressed',arp)};
-const HI=innerWidth>=900?24:12,WK=(HI+12)/12*7+1;
-let w=0;for(let n=-12;n<=HI;n++){const e=document.createElement('div'),black=[1,3,6,8,10].includes((n+12)%12);e.className=black?'b':'k';e.dataset.n=n;if(black){e.style.width=64/WK+'%';e.style.left=(w-.32)*100/WK+'%'}else{w++;if((n+12)%12===0){e.textContent='C'+(4+Math.floor(n/12));e.style.cssText='display:flex;align-items:flex-end;justify-content:center;color:#666;font-size:11px;min-width:0'}}$('keys').append(e)}
+const LO=innerWidth>=900?-24:-12,HI=innerWidth>=900?36:24,WK=(HI-LO)/12*7+1;
+let w=0;for(let n=LO;n<=HI;n++){const e=document.createElement('div'),black=[1,3,6,8,10].includes((n%12+12)%12);e.className=black?'b':'k';e.dataset.n=n;if(black){e.style.width=64/WK+'%';e.style.left=(w-.32)*100/WK+'%'}else{w++;if(n%12===0){e.textContent='C'+(4+Math.floor(n/12));e.style.cssText='display:flex;align-items:flex-end;justify-content:center;color:#666;font-size:11px;min-width:0'}}$('keys').append(e)}
 const K=$('keys'),at=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.parentNode===K?+t.dataset.n:null};
 K.onpointerdown=e=>{e.preventDefault();K.setPointerCapture(e.pointerId);const n=at(e);if(n!==null)on(e.pointerId,n)};
 K.onpointermove=e=>{const h=held[e.pointerId],n=h&&at(e);if(h&&n!==null&&n!==+h.el.dataset.n)on(e.pointerId,n)};
@@ -545,4 +546,11 @@ $('add').onclick=addWord;$('nw').onkeydown=e=>{if(e.key==='Enter')addWord()};
 new MutationObserver(()=>$('lmsg').textContent=$('msg').textContent).observe($('msg'),{childList:true});
 const tsync=()=>{['t1','t2','t3'].forEach((i,j)=>$(i).value=T[j]);$('tdn').checked=!!T[3]},tsave=()=>{try{localStorage.setItem('tone',JSON.stringify(T))}catch(e){}};
 tsync();['t1','t2','t3'].forEach((i,j)=>$(i).oninput=()=>{T[j]=+$(i).value;tsave()});$('tdn').onchange=()=>{T[3]=$('tdn').checked?1:0;tsave()};$('treset').onclick=()=>{T=[0,0,0,0];tsync();tsave()};
+const setKeys=h=>{h=Math.round(Math.max(60,Math.min(300,h)));document.documentElement.style.setProperty('--kh',h+'px');try{localStorage.setItem('kh',h)}catch(e){}dispatchEvent(new Event('resize'))};
+try{const h=+localStorage.getItem('kh');if(h)setKeys(h)}catch(e){}
+let kdrag=null;const kb=()=>$('keys').getBoundingClientRect().height;
+$('khandle').onpointerdown=e=>{e.preventDefault();kdrag={y:e.clientY,h:kb()};$('khandle').setPointerCapture(e.pointerId)};
+$('khandle').onpointermove=e=>{if(kdrag)setKeys(kdrag.h+kdrag.y-e.clientY)};
+$('khandle').onpointerup=$('khandle').onpointercancel=()=>{kdrag=null};
+$('khandle').onkeydown=e=>{const d={ArrowUp:10,ArrowDown:-10}[e.key];if(d){e.preventDefault();e.stopPropagation();setKeys(kb()+d)}};
 </script></body></html>
