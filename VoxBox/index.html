@@ -96,6 +96,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="khandle" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the keyboard" tabindex="0" title="Drag to resize the keyboard"></div><div id="keys"></div></main>
 <aside id="side"><div id="tabs"><button data-t="snd" aria-pressed="true">Sound</button><button data-t="ly" aria-pressed="false">Lyrics</button><button data-t="a" aria-pressed="false">Voice bank</button></div>
 <div class="page" id="snd"><button id="arp" aria-pressed="false">Arpeggiator: off</button><div id="ctl"></div>
+<button id="sreset" style="width:100%;margin-top:14px">Reset to default</button>
 <h2>How to edit notes</h2><p style="color:var(--dim)">Tap the grid to add a note. Tap it to select, drag the white end to resize, tap again to unselect. The trash button beside ✎ deletes the selected note. Hold, then drag to move. The ✎ icon edits the pitch line.</p></div>
 <div class="page" id="ly" hidden><label for="lyr">Lyrics</label>
 <textarea id="lyr" rows="8" placeholder="Type words, like: hel-lo my friend" style="width:100%;box-sizing:border-box;resize:vertical;font:inherit;font-size:1.05rem;line-height:1.5;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink)"></textarea>
@@ -569,4 +570,5 @@ function saveWork(){try{localStorage.setItem('work',JSON.stringify({notes,k:knob
 try{const w=JSON.parse(localStorage.getItem('work'));if(w){const put=(i,v)=>{if(v===undefined)return;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.parentNode.querySelector('.knob')?.style.setProperty('--v',(i.value-i.min)/(i.max-i.min))};
 knobs().forEach((i,j)=>put(i,w.k[j]));SL.forEach((i,j)=>put($(i),w.s[j]));notes=w.notes;hist.length=0;hist.push(JSON.stringify(notes));at_=0;marks();roll()}}catch(e){}
 setInterval(saveWork,1000);addEventListener('pagehide',saveWork);addEventListener('visibilitychange',saveWork);
+$('sreset').onclick=()=>{document.querySelectorAll('#ctl .knob').forEach(k=>k.ondblclick());if(arp)$('arp').click()};
 </script></body></html>
