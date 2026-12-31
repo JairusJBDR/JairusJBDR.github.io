@@ -553,4 +553,9 @@ $('khandle').onpointerdown=e=>{e.preventDefault();kdrag={y:e.clientY,h:kb()};$('
 $('khandle').onpointermove=e=>{if(kdrag)setKeys(kdrag.h+kdrag.y-e.clientY)};
 $('khandle').onpointerup=$('khandle').onpointercancel=()=>{kdrag=null};
 $('khandle').onkeydown=e=>{const d={ArrowUp:10,ArrowDown:-10}[e.key];if(d){e.preventDefault();e.stopPropagation();setKeys(kb()+d)}};
+const knobs=()=>[...document.querySelectorAll('#ctl input')],SL=['bpm','zoom','zoomh'];
+function saveWork(){try{localStorage.setItem('work',JSON.stringify({notes,k:knobs().map(i=>i.value),s:SL.map(i=>$(i).value)}))}catch(e){}}
+try{const w=JSON.parse(localStorage.getItem('work'));if(w){const put=(i,v)=>{if(v===undefined)return;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.parentNode.querySelector('.knob')?.style.setProperty('--v',(i.value-i.min)/(i.max-i.min))};
+knobs().forEach((i,j)=>put(i,w.k[j]));SL.forEach((i,j)=>put($(i),w.s[j]));notes=w.notes;hist.length=0;hist.push(JSON.stringify(notes));at_=0;marks();roll()}}catch(e){}
+setInterval(saveWork,1000);addEventListener('pagehide',saveWork);addEventListener('visibilitychange',saveWork);
 </script></body></html>
