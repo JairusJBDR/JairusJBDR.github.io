@@ -92,13 +92,14 @@ button:disabled{opacity:.4;cursor:default}
 <div id="arr">
 <div class="tr"><div class="th"><img id="thpic" alt="" width="40" height="40" hidden><b id="vname">Vocal</b><button id="mute" aria-pressed="false" title="Mute vocal">M</button></div><canvas id="mini" width="1000" height="56"></canvas></div>
 <div class="tr"><div class="th"><b id="bname">Backing</b><label class="up" title="Load backing audio">Load<input type="file" id="bfile" accept="audio/*"></label><button id="bmute" aria-pressed="false" title="Mute backing">M</button></div><canvas id="bwave" width="1000" height="56"></canvas></div><div id="ph"></div><div id="tsbar"><span>Scroll tracks</span><input type="range" id="tscroll" min="0" max="0" value="0" aria-label="Scroll tracks"></div></div>
-<div id="tools"><h2>Piano roll</h2><button id="selb" aria-pressed="false">Select</button><button id="sall">Select all</button><span id="selbar" hidden><button data-m="-1,0" aria-label="Move earlier">←</button> <button data-m="1,0" aria-label="Move later">→</button> <button data-m="0,1" aria-label="Move up">↑</button> <button data-m="0,-1" aria-label="Move down">↓</button> <button id="sdel">Delete</button> <output id="scount"></output></span><button id="ust">Export UST</button><button id="mid_">Export MIDI</button><label class="up" style="margin:0;width:auto">Import UST / MIDI<input type="file" id="songin" accept=".ust,.mid,.midi,.zip"></label><span id="songmsg" role="status"></span><div id="sliders"><label>Line sharpness<input type="range" id="sharp" min="0" max="100" value="65"></label><label class="z">Width<input type="range" id="zoom" min="16" max="144" value="48"></label><label class="z">Height<input type="range" id="zoomh" min="18" max="64" value="28"></label></div></div>
+<div id="tools"><h2>Piano roll</h2><button id="selb" aria-pressed="false">Select</button><button id="sall">Select all</button><button id="copyb">Copy</button><button id="pasteb" disabled>Paste</button><span id="selbar" hidden><button data-m="-1,0" aria-label="Move earlier">←</button> <button data-m="1,0" aria-label="Move later">→</button> <button data-m="0,1" aria-label="Move up">↑</button> <button data-m="0,-1" aria-label="Move down">↓</button> <button id="sdel">Delete</button> <output id="scount"></output></span><button id="ust">Export UST</button><button id="mid_">Export MIDI</button><label class="up" style="margin:0;width:auto">Import UST / MIDI<input type="file" id="songin" accept=".ust,.mid,.midi,.zip"></label><span id="songmsg" role="status"></span><div id="sliders"><label>Line sharpness<input type="range" id="sharp" min="0" max="100" value="65"></label><label class="z">Width<input type="range" id="zoom" min="16" max="144" value="48"></label><label class="z">Height<input type="range" id="zoomh" min="18" max="64" value="28"></label></div></div>
 <div id="scroll"><canvas id="pk" width="44" height="1372" aria-hidden="true"></canvas><canvas id="roll" width="1" height="1" style="width:1536px;height:1372px" aria-label="Piano roll"></canvas><div id="head"></div><label id="nsl" style="display:none">Sharp<input type="range" id="nsharp" min="0" max="100" aria-label="Line sharpness of this note"></label></div><canvas id="view" aria-hidden="true"></canvas>
 <div id="khandle" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the keyboard" tabindex="0" title="Drag to resize the keyboard"></div><div id="keys"></div></main>
 <aside id="side"><div id="tabs"><button data-t="snd" aria-pressed="true">Sound</button><button data-t="ly" aria-pressed="false">Lyrics</button><button data-t="a" aria-pressed="false">Voice bank</button><button data-t="about" aria-pressed="false">About</button></div>
 <div class="page" id="snd"><button id="arp" aria-pressed="false">Arpeggiator: off</button><div id="ctl"></div>
+<button id="natb" aria-pressed="true" style="width:100%;margin-top:14px">Natural voice: on</button>
 <button id="sreset" style="width:100%;margin-top:14px">Reset to default</button>
-<h2>How to edit notes</h2><p style="color:var(--dim)">Tap the grid to add a note. Tap it to select, drag the white end to resize, tap again to unselect. The trash button beside ✎ deletes the selected note. Hold, then drag to move. The ✎ icon edits the pitch line.</p></div>
+<h2>How to edit notes</h2><p style="color:var(--dim)">Select notes, then Copy and Paste (Ctrl+C, Ctrl+V). Paste goes at the playhead if you set one, otherwise right after the copied notes. Tap the grid to add a note. Tap it to select, drag the white end to resize, tap again to unselect. The trash button beside ✎ deletes the selected note. Hold, then drag to move. The ✎ icon edits the pitch line.</p></div>
 <div class="page" id="ly" hidden><label for="lyr">Lyrics</label>
 <textarea id="lyr" rows="8" placeholder="Type words, like: hel-lo my friend" style="width:100%;box-sizing:border-box;resize:vertical;font:inherit;font-size:1.05rem;line-height:1.5;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink)"></textarea>
 <label><input type="checkbox" id="cv"> Read lyrics as syllables (sakura → sa ku ra)</label>
@@ -190,8 +191,30 @@ if(peak>1)for(let i=0;i<n;i++)o[i]/=peak;return o}
 const toned=new WeakMap();
 function shaped(v){if(!T.some(Boolean))return v;const key=T.join(),c=toned.get(v);if(c&&c.key===key&&c.src===v.buf&&c.ls===v.ls&&c.le===v.le)return c.out;
 const r=v.buf.sampleRate,d=toneData(v.buf.getChannelData(0),r),buf=ctx().createBuffer(1,d.length,r),k=2**(T[0]/12);buf.copyToChannel(d,0);const out={buf,hz:v.hz*k,ls:(v.ls||0)/k,le:(v.le||0)/k};toned.set(v,{key,src:v.buf,ls:v.ls,le:v.le,out});return out}
-function voice(n,from){if(words.length){sel='w:'+words[wi++%words.length];chips();draw()}const c=ctx(),r=rig(),v=shaped(bank[sel]||(bank[sel]=robot(sel))),g=c.createGain(),t=c.currentTime,a=.005+P.att/50,hz=261.63*2**(n/12+P.oct),all=[];
-const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=P.vib*.8;l.connect(lg);all.push(l);
+let natural=true;try{natural=localStorage.getItem('natural')!=='0'}catch(e){}
+// TD-PSOLA: repeats one-period grains at the new pitch, so the vowel colour (formants) stays put
+function psola(d,r,f0,f1){const T0=r/f0,P1=r/f1,n=d.length,marks=[];if(n<T0*4)return null;
+let m=0;for(let i=1;i<T0;i++)if(d[i]>d[m])m=i;
+while(m<n){let next=Math.round(m+T0),best=-2;for(let i=Math.round(m+T0*.8);i<=m+T0*1.2&&i<n;i++)if(d[i]>best){best=d[i];next=i}
+const per=next-m;let x=0,a=0,b=0;for(let i=0;i<per*2;i++){const u=d[m+i]||0,w=d[m+per+i]||0;x+=u*w;a+=u*u;b+=w*w}
+marks.push({m,per,voiced:x/Math.sqrt(a*b||1)>.5});m=next}
+const o=new Float32Array(n),sum=new Float32Array(n);let k=0;
+for(let t=marks[0].m;t<n;){while(k<marks.length-1&&Math.abs(marks[k+1].m-t)<=Math.abs(marks[k].m-t))k++;
+const g=marks[k],half=g.per,c=Math.round(t);
+for(let i=-half;i<half;i++){const j=c+i,q=g.m+i;if(j<0||j>=n||q<0||q>=n)continue;const w=.5+.5*Math.cos(Math.PI*i/half);o[j]+=d[q]*w;sum[j]+=w}
+t+=g.voiced?P1:g.per}
+for(let i=0;i<n;i++)if(sum[i]>1)o[i]/=sum[i];return o}
+const sung=new WeakMap();
+function natur(v,hz){if(!natural||!v.mine||v.guess)return v;let c=sung.get(v.buf);if(!c)sung.set(v.buf,c=new Map());
+const key=[hz.toFixed(2),v.ls,v.le].join();if(c.has(key))return c.get(key);
+const r=v.buf.sampleRate,o=psola(v.buf.getChannelData(0),r,v.hz,hz);let out=v;
+if(o){let ls=v.ls||0,le=v.le||v.buf.duration;le=ls+Math.max(1,Math.floor((le-ls)*hz))/hz;
+const a=ls*r|0,z=Math.min(o.length,le*r|0),x=Math.min(r*.05|0,a,(z-a)>>1);
+for(let i=0;i<x;i++){const t=i/x;o[z-x+i]=o[z-x+i]*(1-t)+o[a-x+i]*t}
+const buf=ctx().createBuffer(1,o.length,r);buf.copyToChannel(o,0);out={buf,hz,ls:a/r,le:z/r,mine:true}}
+if(c.size>60)c.clear();c.set(key,out);return out}
+function voice(n,from){if(words.length){sel='w:'+words[wi++%words.length];chips();draw()}const c=ctx(),r=rig(),base=shaped(bank[sel]||(bank[sel]=robot(sel))),g=c.createGain(),t=c.currentTime,a=.005+P.att/50,hz=261.63*2**(n/12+P.oct),v=natur(base,hz),all=[];
+const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=P.vib*.8;if(natural){lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(P.vib*.8,t+.6)}l.connect(lg);all.push(l);
 for(const d of P.det?[-P.det,P.det]:[0]){const s=c.createBufferSource();s.buffer=v.buf;s.loop=true;s.loopStart=v.ls||0;s.loopEnd=v.le||0;s.playbackRate.value=hz/v.hz;s.detune.value=d;if(from!=null){s.detune.setValueAtTime(d+(from-n)*100,t);s.detune.linearRampToValueAtTime(d,t+.08)}lg.connect(s.detune);s.connect(g);all.push(s)}
 if(P.sub){const o=c.createOscillator(),og=c.createGain();o.frequency.value=hz/2;og.gain.value=P.sub/150;o.connect(og).connect(g);all.push(o)}
 g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+a);g.gain.setTargetAtTime(.4*P.sus/100,t+a,.02+P.dec/150);g.connect(r.f);all.forEach(x=>x.start());return{g,all}}
@@ -238,6 +261,7 @@ const q=[...notes].sort((a,b)=>a.x-b.x);q.forEach((m,i)=>{if((m.x+m.len)*W<vx||m
 g.strokeStyle='#ffe08a';g.lineWidth=2;g.lineJoin=g.lineCap='round';g.beginPath();const b=pts(m,p);g.moveTo(m.x*W,y+H/2-b[0]*H);for(let k=1;k<b.length;k++)for(let i=1;i<=16;i++){const t=times(m),f=t[k-1]+(t[k]-t[k-1])*i/16;g.lineTo((m.x+f*m.len)*W,y+H/2-val(m,b,k,i/16)*H)}g.stroke();g.lineWidth=1;if(lines&&m===pick)b.forEach((o,j)=>{g.fillStyle='#ffe08a';g.beginPath();g.arc((m.x+times(m)[j]*m.len)*W,y+H/2-o*H,6,0,7);g.fill()})});if(box){g.strokeStyle='#fff';g.setLineDash([5,4]);g.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);g.setLineDash([])}if(pick&&!lines){g.fillStyle='#fff';g.fillRect((pick.x+pick.len)*W-8,(TOP-pick.n)*H,8,H-1);g.fillStyle='#25184a';g.fillRect((pick.x+pick.len)*W-5,(TOP-pick.n)*H+4,2,H-9)}for(const i of icons()){g.fillStyle=i.k==='✎'&&lines?'#ffb347':'#fff';g.beginPath();g.arc(i.x,i.y,13,0,7);g.fill();g.fillStyle='#25184a';g.font='18px sans-serif';g.textAlign='center';if(i.k==='del'){g.save();g.translate(i.x-9,i.y-9);g.scale(.75,.75);g.strokeStyle='#c0261c';g.lineWidth=2.4;g.stroke(new Path2D('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'));g.restore()}else g.fillText(i.k,i.x,i.y+6);g.textAlign='start';g.font='12px sans-serif'}}
 function halt(){timers.forEach(clearTimeout);timers=[];live.forEach(stop);live.clear();head=-1;$('play').textContent='Play';roll()}
 $('play').onclick=()=>{if(timers.length)return halt();if(!notes.length)return;ctx();const q=[...notes].sort((a,b)=>a.x-b.x),u=15000/+$('bpm').value;
+if(seek!==null&&seek>=Math.max(...q.map(m=>m.x+m.len)))seek=null;
 const from=seek??q[0].x;
 q.forEach((m,i)=>{if(m.x+m.len<=from)return;const left=m.x+m.len-Math.max(m.x,from);timers.push(setTimeout(()=>{head=i;wi=i;const p=q[i-1],v=voice(m.n);bend(v,pts(m,p),m.len*u/1000,times(m),m);live.add(v);roll();timers.push(setTimeout(()=>{stop(v);live.delete(v)},left*u*.95))},Math.max(0,m.x-from)*u))});
 const last=q[q.length-1];timers.push(setTimeout(halt,Math.max(0,last.x+last.len-from)*u+100));$('play').textContent='Stop'};
@@ -578,8 +602,31 @@ function saveWork(){try{localStorage.setItem('work',JSON.stringify({notes,k:knob
 try{const w=JSON.parse(localStorage.getItem('work'));if(w){const put=(i,v)=>{if(v===undefined)return;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.parentNode.querySelector('.knob')?.style.setProperty('--v',(i.value-i.min)/(i.max-i.min))};
 knobs().forEach((i,j)=>put(i,w.k[j]));SL.forEach((i,j)=>put($(i),w.s[j]));notes=w.notes;hist.length=0;hist.push(JSON.stringify(notes));at_=0;marks();roll()}}catch(e){}
 setInterval(saveWork,1000);addEventListener('pagehide',saveWork);addEventListener('visibilitychange',saveWork);
-$('sreset').onclick=()=>{document.querySelectorAll('#ctl .knob').forEach(k=>k.ondblclick());if(arp)$('arp').click()};
+$('sreset').onclick=()=>{document.querySelectorAll('#ctl .knob').forEach(k=>k.ondblclick());if(arp)$('arp').click();if(!natural)$('natb').click()};
 $('tscroll').oninput=()=>trk(+$('tscroll').value);
 $('arr').addEventListener('wheel',e=>{const d=e.shiftKey?e.deltaX||e.deltaY:e.deltaX;if(COLS<=span()||!d||(!e.shiftKey&&Math.abs(d)<Math.abs(e.deltaY)))return;e.preventDefault();trk(tx+d/4)},{passive:false});
 let lastSL=$('scroll').scrollLeft;$('scroll').addEventListener('scroll',()=>{const sc=$('scroll');if(sc.scrollLeft===lastSL)return;lastSL=sc.scrollLeft;const a=lastSL/W,z=a+(sc.clientWidth-44)/W;if(!playing&&!dragLine&&(z<tx||a>tx+span()))trk(a)});
+const spaceOK=e=>e.code==='Space'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]),[contenteditable]');
+addEventListener('keydown',e=>{if(!spaceOK(e))return;e.preventDefault();if(!e.repeat)$('play').click()},true);
+addEventListener('keyup',e=>{if(spaceOK(e))e.preventDefault()},true);
+$('play').title='Play or stop (Space)';
+function natUI(){$('natb').textContent='Natural voice: '+(natural?'on':'off');$('natb').setAttribute('aria-pressed',natural)}
+$('natb').onclick=()=>{natural=!natural;try{localStorage.setItem('natural',natural?'1':'0')}catch(e){}natUI()};natUI();
+let clip=null;
+const note=t=>$('songmsg').textContent=t;
+function copyNotes(){const g=multi.size?[...multi]:pick&&notes.includes(pick)?[pick]:[];if(!g.length){note('Select a note first, then Copy.');return}
+const x0=Math.min(...g.map(m=>m.x));clip={end:Math.max(...g.map(m=>m.x+m.len)),list:g.map(m=>({...JSON.parse(JSON.stringify(m)),x:m.x-x0}))};
+$('pasteb').disabled=false;note('Copied '+g.length+(g.length>1?' notes.':' note.'))}
+function pasteNotes(){if(!clip)return;halt();commit();
+let at=seek!==null?Math.round(seek):clip.end;
+const hit=()=>{for(const c of clip.list){const o=notes.find(m=>at+c.x<m.x+m.len&&at+c.x+c.len>m.x);if(o)return o.x+o.len-c.x}return null};
+for(let next;(next=hit())!==null;)at=next;
+if(at+Math.max(...clip.list.map(c=>c.x+c.len))>MAXX){note('No room to paste there.');return}
+const add=clip.list.map(c=>({...JSON.parse(JSON.stringify(c)),x:c.x+at}));notes.push(...add);
+setMode(true);multi=new Set(add);selUI();roll();commit();
+const sc=$('scroll'),left=at*W;if(left<sc.scrollLeft||left>sc.scrollLeft+sc.clientWidth-90)sc.scrollLeft=Math.max(0,left-40);
+note('Pasted '+add.length+(add.length>1?' notes.':' note.'))}
+$('copyb').onclick=copyNotes;$('pasteb').onclick=pasteNotes;
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.target.matches('textarea,input:not([type=range]):not([type=checkbox])'))return;const k=e.key.toLowerCase();
+if(k==='c'&&(multi.size||pick)){e.preventDefault();copyNotes()}else if(k==='v'&&clip){e.preventDefault();pasteNotes()}});
 </script></body></html>
