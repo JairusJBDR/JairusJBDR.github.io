@@ -43,9 +43,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 #side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 #tabs{display:flex;gap:6px;padding:8px}#tabs button{flex:1}
 .page{padding:0 12px 16px;overflow-y:auto;min-height:0}.page[hidden]{display:none}
+.num{width:4.2em;font:inherit;text-align:center;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 0;-moz-appearance:textfield;appearance:textfield}.num::-webkit-inner-spin-button,.num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.num:focus{outline:2px solid var(--hot)}
 #ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px;margin-top:14px}
 #ctl label{flex-direction:column;gap:4px;margin:0;text-align:center;font-size:.78rem;color:var(--dim);position:relative}
-#ctl input{position:absolute;opacity:0;pointer-events:none;width:1px}
+#ctl input[type=range]{position:absolute;opacity:0;pointer-events:none;width:1px}
 .knob{width:56px;height:56px;border-radius:50%;cursor:ns-resize;touch-action:none;background:conic-gradient(from 225deg,var(--hot) calc(var(--v)*270deg),var(--line) 0 270deg,transparent 0);padding:5px}
 .knob i{display:block;width:100%;height:100%;border-radius:50%;background:var(--card);position:relative;transform:rotate(calc(var(--v)*270deg - 135deg))}
 .knob i:after{content:'';position:absolute;left:calc(50% - 1.5px);top:4px;width:3px;height:14px;border-radius:2px;background:var(--ink)}
@@ -103,14 +104,14 @@ button:disabled{opacity:.4;cursor:default}
 <script>(()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('#splash animate').forEach(a=>a.remove());const t=Date.now(),done=()=>setTimeout(()=>{const e=document.getElementById('splash');e.classList.add('done');setTimeout(()=>e.remove(),500)},Math.max(0,2600-(Date.now()-t)));document.readyState==='complete'?done():addEventListener('load',done)})()</script>
 <header id="top"><h1 style="display:flex;align-items:center;gap:8px"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2320222a%22/%3E%3Crect%20x%3D%229%22%20y%3D%2226%22%20width%3D%226%22%20height%3D%2212%22%20rx%3D%223%22%20fill%3D%22%2346d3c8%22/%3E%3Crect%20x%3D%2219%22%20y%3D%2218%22%20width%3D%226%22%20height%3D%2228%22%20rx%3D%223%22%20fill%3D%22%2346d3c8%22/%3E%3Crect%20x%3D%2229%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%2244%22%20rx%3D%223%22%20fill%3D%22%23ffb347%22/%3E%3Crect%20x%3D%2239%22%20y%3D%2220%22%20width%3D%226%22%20height%3D%2224%22%20rx%3D%223%22%20fill%3D%22%2346d3c8%22/%3E%3Crect%20x%3D%2249%22%20y%3D%2227%22%20width%3D%226%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%2346d3c8%22/%3E%3C/svg%3E" alt="" width="28" height="28">VoxBox</h1>
 <span id="views">Show <button data-v="arr">Tracks</button><button data-v="side">Panel</button><button data-v="keys">Keys</button></span><button id="play">Play</button><span style="display:flex;gap:4px"><button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></span><button id="clr">Clear</button>
-<label class="box">BPM<input type="range" id="bpm" min="40" max="300" value="120" style="width:110px"><output id="bpmv">120</output></label>
+<label class="box">BPM<input type="range" id="bpm" min="40" max="300" value="120" style="width:110px"><input type="number" class="num" id="bpmv" min="40" max="300" value="120" inputmode="numeric" aria-label="Type BPM"></label>
 <div class="box" id="time">00:00.0</div></header>
 <div id="app"><main id="center">
 <div id="arr">
 <div id="tbar"><button id="fullb" aria-label="Full track view" title="Full track view"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><span id="tlist" role="group" aria-label="Vocal tracks"></span><button id="tadd">+ Track</button><button id="tdel">Remove</button></div>
 <div class="tr"><div class="th"><img id="thpic" alt="" width="40" height="40" hidden><b id="vname">Vocal</b><button id="mute" aria-pressed="false" title="Mute vocal">M</button></div><canvas id="mini" width="1000" height="56"></canvas></div>
 <div class="tr"><div class="th"><b id="bname">Backing</b><label class="up" title="Load backing audio">Load<input type="file" id="bfile" accept="audio/*"></label><button id="bmute" aria-pressed="false" title="Mute backing">M</button></div><canvas id="bwave" width="1000" height="56"></canvas></div><div id="ph"></div><div id="tsbar"><span>Scroll tracks</span><input type="range" id="tscroll" min="0" max="0" value="0" aria-label="Scroll tracks"></div></div>
-<div id="tools"><h2>Piano roll</h2><button id="selb" aria-pressed="false">Select</button><button id="sall">Select all</button><button id="copyb">Copy</button><button id="pasteb" disabled>Paste</button><span id="selbar" hidden><button data-m="-1,0" aria-label="Move earlier">←</button> <button data-m="1,0" aria-label="Move later">→</button> <button data-m="0,1" aria-label="Move up">↑</button> <button data-m="0,-1" aria-label="Move down">↓</button> <button id="sdel">Delete</button> <output id="scount"></output></span><div id="menus"><details class="menu"><summary>File</summary><div><label class="up">Import UST / MIDI<input type="file" id="songin" accept=".ust,.mid,.midi,.zip" multiple></label><button id="wavb">Export audio (WAV)</button><button id="mid_">Export MIDI</button><button id="ust">Export UST</button></div></details><details class="menu"><summary>View</summary><div><div id="sliders"><label>Line sharpness<input type="range" id="sharp" min="0" max="100" value="65"></label><label class="z">Width<input type="range" id="zoom" min="16" max="144" value="48"></label><label class="z">Height<input type="range" id="zoomh" min="18" max="64" value="28"></label></div></div></details></div><span id="songmsg" role="status"></span></div>
+<div id="tools"><h2>Piano roll</h2><button id="selb" aria-pressed="false">Select</button><button id="sall" title="Select all notes">All</button><button id="sleft" title="Select all from here to the left" aria-label="Select all from left" hidden>⇤</button><button id="sright" title="Select all from here to the right" aria-label="Select all from right" hidden>⇥</button><button id="copyb">Copy</button><button id="pasteb" disabled>Paste</button><span id="selbar" hidden><button data-m="-1,0" aria-label="Move earlier">←</button> <button data-m="1,0" aria-label="Move later">→</button> <button data-m="0,1" aria-label="Move up">↑</button> <button data-m="0,-1" aria-label="Move down">↓</button> <button id="sdel">Delete</button> <output id="scount"></output></span><div id="menus"><details class="menu"><summary>File</summary><div><label class="up">Import UST / MIDI<input type="file" id="songin" accept=".ust,.mid,.midi,.zip" multiple></label><button id="wavb">Export audio (WAV)</button><button id="mid_">Export MIDI</button><button id="ust">Export UST</button></div></details><details class="menu"><summary>View</summary><div><div id="sliders"><label>Line sharpness<input type="range" id="sharp" min="0" max="100" value="65"></label><label class="z">Width<input type="range" id="zoom" min="16" max="144" value="48"></label><label class="z">Height<input type="range" id="zoomh" min="18" max="64" value="28"></label></div></div></details></div><span id="songmsg" role="status"></span></div>
 <div id="scroll"><canvas id="pk" width="44" height="1372" aria-hidden="true"></canvas><canvas id="roll" width="1" height="1" style="width:1536px;height:1372px" aria-label="Piano roll"></canvas><div id="head"></div><label id="nsl" style="display:none">Sharp<input type="range" id="nsharp" min="0" max="100" aria-label="Line sharpness of this note"></label></div><canvas id="view" aria-hidden="true"></canvas>
 <div id="khandle" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the keyboard" tabindex="0" title="Drag to resize the keyboard"></div><div id="keys"></div></main>
 <aside id="side"><div id="tabs"><button data-t="snd" aria-pressed="true">Sound</button><button data-t="ly" aria-pressed="false">Lyrics</button><button data-t="a" aria-pressed="false">Voice bank</button><button data-t="about" aria-pressed="false">About</button></div>
@@ -348,7 +349,11 @@ const showLen=v=>{size=v};
 $('roll').onclick=e=>{const c=icon(e);if(c){halt();if(c.k==='del')return delNote();if(c.k==='✎')lines=!lines;else{delete pick.b;delete pick.t;delete pick.c;delete pick.s}roll();return}if(dragged)return;halt();const x=Math.floor(e.offsetX/W),n=TOP-Math.floor(e.offsetY/H),m=notes.find(m=>m.n===n&&x>=m.x&&x<m.x+m.len);
 if(m&&m===pick){pick=null;lines=false}else if(m){pick=m;lines=false;showLen(m.len)}else{const len=Math.min(size,COLS-x);notes=notes.filter(m=>x+len<=m.x||x>=m.x+m.len);pick={x,n,len};lines=false;notes.push(pick);showLen(len)}roll()};
 $('clr').onclick=()=>{halt();notes=[];pick=null;roll()};
-$('bpm').oninput=()=>{$('bpmv').textContent=$('bpm').value};
+$('bpm').oninput=()=>{$('bpmv').value=$('bpm').value};
+// typed numbers: applied on Enter or when leaving the box, kept inside min..max
+function typed(box,range,apply){box.onchange=()=>{const v=box.value===''?NaN:Math.round(+box.value);if(Number.isFinite(v))apply(Math.max(+range.min,Math.min(+range.max,v)));box.value=range.value};
+box.onfocus=()=>box.select();box.onkeydown=e=>{if(e.key==='Enter')box.blur()}}
+typed($('bpmv'),$('bpm'),v=>{$('bpm').value=v;$('bpm').dispatchEvent(new Event('input',{bubbles:true}))});
 $('lyr').addEventListener('input',roll);$('pads').addEventListener('click',roll);
 function keysDraw(){const c=$('pk');c.height=49*H;const g=c.getContext('2d');g.font='11px sans-serif';for(let r=0;r<49;r++){const n=TOP-r,p=((n%12)+12)%12,b=[1,3,6,8,10].includes(p);g.fillStyle='#e8ebee';g.fillRect(0,r*H,44,H-1);if(b){g.fillStyle='#1d2023';g.fillRect(0,r*H,30,H-1)}else if(!p){g.fillStyle='#1d2023';g.fillText('C'+(4+Math.floor(n/12)),22,r*H+H/2)}}}
 keysDraw();
@@ -415,7 +420,7 @@ $('roll').addEventListener('pointerup',()=>sizing=false);$('roll').addEventListe
 function size_(){W=+$('zoom').value;H=+$('zoomh').value;keysDraw()}
 $('zoom').oninput=$('zoomh').oninput=()=>{const sc=$('scroll'),mx=(sc.scrollLeft+sc.clientWidth/2)/W,my=(sc.scrollTop+sc.clientHeight/2)/H;size_();grow();sc.scrollLeft=mx*W-sc.clientWidth/2;sc.scrollTop=my*H-sc.clientHeight/2;roll()};
 const C='awsedftgyhujk';
-onkeydown=e=>{if(e.target.id==='lyr'||e.target.id==='nw')return;const n=C.indexOf(e.key.toLowerCase());if(n>=0&&!e.repeat&&!e.ctrlKey&&!e.metaKey)on('k'+n,n)};
+onkeydown=e=>{if(e.target.id==='lyr'||e.target.id==='nw'||e.target.type==='number')return;const n=C.indexOf(e.key.toLowerCase());if(n>=0&&!e.repeat&&!e.ctrlKey&&!e.metaKey)on('k'+n,n)};
 onkeyup=e=>off('k'+C.indexOf(e.key.toLowerCase()));
 onblur=()=>Object.keys(held).forEach(off);
 const fills=()=>document.querySelectorAll('input[type=range]').forEach(i=>i.style.setProperty('--p',(i.value-i.min)/((i.max||100)-i.min)*100+'%'));
@@ -428,7 +433,9 @@ b.onclick=()=>{off_[k]=!off_[k];if(k==='keys')Object.keys(held).forEach(off);app
 document.querySelectorAll('#ctl label').forEach(l=>{const i=l.querySelector('input'),k=document.createElement('div'),d=i.value;k.className='knob';k.tabIndex=0;k.setAttribute('role','slider');k.setAttribute('aria-label',l.textContent);k.append(document.createElement('i'));l.prepend(k);
 const show=()=>{k.style.setProperty('--v',(i.value-i.min)/(i.max-i.min));k.setAttribute('aria-valuenow',i.value)},set=v=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));show()};
 let y=null,v0;k.onpointerdown=e=>{e.preventDefault();y=e.clientY;v0=+i.value;k.setPointerCapture(e.pointerId)};k.onpointermove=e=>{if(y!==null)set(v0+Math.round((y-e.clientY)/150*(i.max-i.min)))};k.onpointerup=k.onpointercancel=()=>y=null;
-k.ondblclick=()=>set(d);k.onkeydown=e=>{const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(s){e.preventDefault();set(+i.value+s)}};l.onclick=e=>e.preventDefault();show()});
+k.ondblclick=()=>set(d);k.onkeydown=e=>{const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(s){e.preventDefault();set(+i.value+s)}};l.onclick=e=>e.preventDefault();show();
+const n=document.createElement('input');n.type='number';n.className='num';n.min=i.min;n.max=i.max;n.value=i.value;n.inputMode=+i.min<0?'text':'numeric';n.setAttribute('aria-label','Type '+k.getAttribute('aria-label'));n.title=i.min+' to '+i.max;
+i.addEventListener('input',()=>n.value=i.value);typed(n,i,set);l.append(n)});
 const bg=new Audio();let bmuted=false;
 let peaks=[],tx=0;const span=()=>Math.min(COLS,256);
 function placePh(x){const mc=$('mini'),f=(x-tx)/span();$('ph').style.display=mc.offsetParent&&f>=0&&f<=1?'block':'none';$('ph').style.left=mc.offsetLeft+f*(mc.clientWidth-2)+'px'}
@@ -638,11 +645,15 @@ $('arr').addEventListener('pointerup',endDrag);$('arr').addEventListener('pointe
 $('zoom').addEventListener('input',()=>{if(!playing&&seek!==null)showLine()});
 new ResizeObserver(()=>{if(!playing&&seek!==null)showLine()}).observe($('arr'));
 
-let selMode=false,act=null;
+let selMode=false,act=null,anchor=null;
 function selUI(){for(const m of multi)if(!notes.includes(m))multi.delete(m);$('selbar').hidden=!multi.size;$('scount').textContent=multi.size+' selected';$('selb').setAttribute('aria-pressed',selMode);$('roll').style.touchAction=selMode?'none':''}
 function setMode(on){selMode=on;if(!on)multi.clear();pick=null;lines=false;box=null;act=null;selUI();roll()}
 $('selb').onclick=()=>setMode(!selMode);
 $('sall').onclick=()=>{halt();setMode(true);multi=new Set(notes);selUI();roll()};
+// from the tapped note (inclusive) to the start or the end of the track
+function selSide(d){const a=pick||(multi.has(anchor)?anchor:[...multi][0]);if(!a)return;halt();setMode(true);anchor=a;multi=new Set(notes.filter(m=>d<0?m.x<=a.x:m.x>=a.x));selUI();roll()}
+$('sleft').onclick=()=>selSide(-1);$('sright').onclick=()=>selSide(1);
+const drawSides=roll;roll=()=>{drawSides();$('sleft').hidden=$('sright').hidden=!(pick||multi.size)};
 function shift(from,dx,dn){const g=[...from.keys()];if(!g.length)return;
 dx=Math.max(dx,-Math.min(...g.map(m=>from.get(m).x)));dx=Math.min(dx,MAXX-Math.max(...g.map(m=>from.get(m).x+m.len)));
 dn=Math.max(dn,TOP-48-Math.min(...g.map(m=>from.get(m).n)));dn=Math.min(dn,TOP-Math.max(...g.map(m=>from.get(m).n)));
@@ -656,7 +667,7 @@ $('sdel').onclick=wipeSel;
 const pos=e=>{const r=$('roll').getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 function selEvent(e){if(!selMode||e.target!==$('roll'))return;e.stopPropagation();const p=pos(e);
 if(e.type==='pointerdown'){e.preventDefault();halt();commit();$('roll').setPointerCapture(e.pointerId);const x=p.x/W,n=TOP-Math.floor(p.y/H),m=notes.find(m=>m.n===n&&x>=m.x&&x<m.x+m.len);
-if(m){const had=multi.has(m);multi.add(m);act={m,had,p,from:snap(),moved:false}}else{act={p,keep:new Set(multi),moved:false};box={x0:p.x,y0:p.y,x1:p.x,y1:p.y}}}
+if(m){anchor=m;const had=multi.has(m);multi.add(m);act={m,had,p,from:snap(),moved:false}}else{act={p,keep:new Set(multi),moved:false};box={x0:p.x,y0:p.y,x1:p.x,y1:p.y}}}
 else if(e.type==='pointermove'){if(!act)return;if(!act.moved&&Math.hypot(p.x-act.p.x,p.y-act.p.y)<6)return;act.moved=true;
 if(act.m)return shift(act.from,Math.round((p.x-act.p.x)/W),-Math.round((p.y-act.p.y)/H));
 box.x1=p.x;box.y1=p.y;const l=Math.min(box.x0,p.x),r=Math.max(box.x0,p.x),t=Math.min(box.y0,p.y),b=Math.max(box.y0,p.y);
@@ -687,7 +698,7 @@ $('khandle').onpointerdown=e=>{e.preventDefault();kdrag={y:e.clientY,h:kb()};$('
 $('khandle').onpointermove=e=>{if(kdrag)setKeys(kdrag.h+kdrag.y-e.clientY)};
 $('khandle').onpointerup=$('khandle').onpointercancel=()=>{kdrag=null};
 $('khandle').onkeydown=e=>{const d={ArrowUp:10,ArrowDown:-10}[e.key];if(d){e.preventDefault();e.stopPropagation();setKeys(kb()+d)}};
-const knobs=()=>[...document.querySelectorAll('#ctl input')],SL=['bpm','zoom','zoomh'];
+const knobs=()=>[...document.querySelectorAll('#ctl input[type=range]')],SL=['bpm','zoom','zoomh'];
 function saveWork(){try{localStorage.setItem('work',JSON.stringify({notes,tracks:(snapshot(),tracks),cur,lyrics,mutes:[...mutes],sets:(saveSet(),sets),k:knobs().map(i=>i.value),s:SL.map(i=>$(i).value)}))}catch(e){}}
 try{const w=JSON.parse(localStorage.getItem('work'));if(w){const put=(i,v)=>{if(v===undefined)return;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.parentNode.querySelector('.knob')?.style.setProperty('--v',(i.value-i.min)/(i.max-i.min))};
 knobs().forEach((i,j)=>put(i,w.k[j]));SL.forEach((i,j)=>put($(i),w.s[j]));sets=w.sets||{};if(w.tracks){tracks=w.tracks;cur=Math.min(w.cur||0,tracks.length-1);lyrics=w.lyrics||{};mutes=new Set(w.mutes);notes=tracks[cur].notes}else{notes=w.notes;tracks=[{id:1,notes}];cur=0}hist.length=0;hist.push(snapshot());at_=0;marks();roll()}}catch(e){}
