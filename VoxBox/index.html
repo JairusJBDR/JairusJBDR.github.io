@@ -89,6 +89,7 @@ button:disabled{opacity:.4;cursor:default}
 #tools .menu>div button,#tools .menu>div .up{margin:0;width:100%;text-align:center}
 #tools .menu #sliders{margin:0;flex-direction:column}#tools .menu #sliders label{width:100%;max-width:100%}
 #songmsg:empty{display:none}
+#styles{display:flex;gap:6px}#styles button{flex:1;padding:8px 2px}
 </style></head><body>
 <div id="splash" role="status" aria-label="Loading VoxBox"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#20222a"/><g><rect x="9" y="26" width="6" height="12" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;24;28" dur="2.4s" begin="-2.40s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;16;8" dur="2.4s" begin="-2.40s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="19" y="18" width="6" height="28" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;16;28" dur="2.4s" begin="-2.16s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;32;8" dur="2.4s" begin="-2.16s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="29" y="10" width="6" height="44" rx="3" fill="#ffb347"><animate attributeName="y" values="28;8;28" dur="2.4s" begin="-1.92s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;48;8" dur="2.4s" begin="-1.92s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="39" y="20" width="6" height="24" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;18;28" dur="2.4s" begin="-1.68s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;28;8" dur="2.4s" begin="-1.68s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect><rect x="49" y="27" width="6" height="10" rx="3" fill="#46d3c8"><animate attributeName="y" values="28;25;28" dur="2.4s" begin="-1.44s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/><animate attributeName="height" values="8;14;8" dur="2.4s" begin="-1.44s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .2 1;.4 0 .2 1"/></rect></g></svg><span>VoxBox</span></div>
 <script>(()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('#splash animate').forEach(a=>a.remove());const t=Date.now(),done=()=>setTimeout(()=>{const e=document.getElementById('splash');e.classList.add('done');setTimeout(()=>e.remove(),500)},Math.max(0,2600-(Date.now()-t)));document.readyState==='complete'?done():addEventListener('load',done)})()</script>
@@ -105,7 +106,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="khandle" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the keyboard" tabindex="0" title="Drag to resize the keyboard"></div><div id="keys"></div></main>
 <aside id="side"><div id="tabs"><button data-t="snd" aria-pressed="true">Sound</button><button data-t="ly" aria-pressed="false">Lyrics</button><button data-t="a" aria-pressed="false">Voice bank</button><button data-t="about" aria-pressed="false">About</button></div>
 <div class="page" id="snd"><button id="arp" aria-pressed="false">Arpeggiator: off</button><div id="ctl"></div>
-<button id="natb" aria-pressed="true" style="width:100%;margin-top:14px">Natural voice: on</button>
+<h2>Voice style</h2><div id="styles" role="group" aria-label="Voice style"><button data-s="natural">Natural</button><button data-s="robotic">Robotic</button><button data-s="instrument">Instrument</button></div><p id="stylemsg" style="color:var(--dim)"></p>
 <button id="sreset" style="width:100%;margin-top:14px">Reset to default</button>
 <h2>How to edit notes</h2><p style="color:var(--dim)">Select notes, then Copy and Paste (Ctrl+C, Ctrl+V). Paste goes at the playhead if you set one, otherwise right after the copied notes. Tap the grid to add a note. Tap it to select, drag the white end to resize, tap again to unselect. The trash button beside ✎ deletes the selected note. Hold, then drag to move. The ✎ icon edits the pitch line.</p></div>
 <div class="page" id="ly" hidden><label for="lyr">Lyrics</label>
@@ -199,32 +200,36 @@ if(peak>1)for(let i=0;i<n;i++)o[i]/=peak;return o}
 const toned=new WeakMap();
 function shaped(v){if(!T.some(Boolean))return v;const key=T.join(),c=toned.get(v);if(c&&c.key===key&&c.src===v.buf&&c.ls===v.ls&&c.le===v.le)return c.out;
 const r=v.buf.sampleRate,d=toneData(v.buf.getChannelData(0),r),buf=ctx().createBuffer(1,d.length,r),k=2**(T[0]/12);buf.copyToChannel(d,0);const out={buf,hz:v.hz*k,ls:(v.ls||0)/k,le:(v.le||0)/k};toned.set(v,{key,src:v.buf,ls:v.ls,le:v.le,out});return out}
-let natural=true;try{natural=localStorage.getItem('natural')!=='0'}catch(e){}
+let style='natural';try{style=localStorage.getItem('style')||(localStorage.getItem('natural')==='0'?'instrument':'natural')}catch(e){}
 // TD-PSOLA: repeats one-period grains at the new pitch, so the vowel colour (formants) stays put
-function psola(d,r,f0,f1){const T0=r/f0,P1=r/f1,n=d.length,marks=[];if(n<T0*4)return null;
+function psola(d,r,f0,f1,j=0){const T0=r/f0,P1=r/f1,n=d.length,marks=[];if(n<T0*4)return null;
 let m=0;for(let i=1;i<T0;i++)if(d[i]>d[m])m=i;
 while(m<n){let next=Math.round(m+T0),best=-2;for(let i=Math.round(m+T0*.8);i<=m+T0*1.2&&i<n;i++)if(d[i]>best){best=d[i];next=i}
 const per=next-m;let x=0,a=0,b=0;for(let i=0;i<per*2;i++){const u=d[m+i]||0,w=d[m+per+i]||0;x+=u*w;a+=u*u;b+=w*w}
 marks.push({m,per,voiced:x/Math.sqrt(a*b||1)>.5});m=next}
 const o=new Float32Array(n),sum=new Float32Array(n);let k=0;
 for(let t=marks[0].m;t<n;){while(k<marks.length-1&&Math.abs(marks[k+1].m-t)<=Math.abs(marks[k].m-t))k++;
-const g=marks[k],half=g.per,c=Math.round(t);
-for(let i=-half;i<half;i++){const j=c+i,q=g.m+i;if(j<0||j>=n||q<0||q>=n)continue;const w=.5+.5*Math.cos(Math.PI*i/half);o[j]+=d[q]*w;sum[j]+=w}
-t+=g.voiced?P1:g.per}
+const g=marks[k],half=g.per,c=Math.round(t),amp=1+(Math.random()-.5)*j*8;
+for(let i=-half;i<half;i++){const j=c+i,q=g.m+i;if(j<0||j>=n||q<0||q>=n)continue;const w=.5+.5*Math.cos(Math.PI*i/half);o[j]+=d[q]*w*amp;sum[j]+=w}
+t+=g.voiced?P1*(1+(Math.random()-.5)*j):g.per}
 for(let i=0;i<n;i++)if(sum[i]>1)o[i]/=sum[i];return o}
 const sung=new WeakMap();
-function natur(v,hz){if(!natural||!v.mine||v.guess)return v;let c=sung.get(v.buf);if(!c)sung.set(v.buf,c=new Map());
-const key=[hz.toFixed(2),v.ls,v.le].join();if(c.has(key))return c.get(key);
-const r=v.buf.sampleRate,o=psola(v.buf.getChannelData(0),r,v.hz,hz);let out=v;
+function natur(v,hz){if(style==='instrument'||!v.mine||v.guess)return v;let c=sung.get(v.buf);if(!c)sung.set(v.buf,c=new Map());
+const key=[style,hz.toFixed(2),v.ls,v.le].join();if(c.has(key))return c.get(key);
+const r=v.buf.sampleRate,o=psola(v.buf.getChannelData(0),r,v.hz,hz,style==='natural'?.012:0);let out=v;
 if(o){let ls=v.ls||0,le=v.le||v.buf.duration;le=ls+Math.max(1,Math.floor((le-ls)*hz))/hz;
 const a=ls*r|0,z=Math.min(o.length,le*r|0),x=Math.min(r*.05|0,a,(z-a)>>1);
 for(let i=0;i<x;i++){const t=i/x;o[z-x+i]=o[z-x+i]*(1-t)+o[a-x+i]*t}
 const buf=ctx().createBuffer(1,o.length,r);buf.copyToChannel(o,0);out={buf,hz,ls:a/r,le:z/r,mine:true}}
 if(c.size>60)c.clear();c.set(key,out);return out}
 function voice(n,from){if(words.length){sel='w:'+words[wi++%words.length];chips();draw()}const c=ctx(),r=rig(),base=shaped(bank[sel]||(bank[sel]=robot(sel))),g=c.createGain(),t=when??c.currentTime,a=.005+P.att/50,hz=261.63*2**(n/12+P.oct),v=natur(base,hz),all=[];
-const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=P.vib*.8;if(natural){lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(P.vib*.8,t+.6)}l.connect(lg);all.push(l);
+const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=style==='robotic'?0:P.vib*.8;if(style==='natural'){lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(P.vib*.8,t+.6)}l.connect(lg);all.push(l);
 for(const d of P.det?[-P.det,P.det]:[0]){const s=c.createBufferSource();s.buffer=v.buf;s.loop=true;s.loopStart=v.ls||0;s.loopEnd=v.le||0;s.playbackRate.value=hz/v.hz;s.detune.value=d;if(from!=null){s.detune.setValueAtTime(d+(from-n)*100,t);s.detune.linearRampToValueAtTime(d,t+.08)}lg.connect(s.detune);s.connect(g);all.push(s)}
 if(P.sub){const o=c.createOscillator(),og=c.createGain();o.frequency.value=hz/2;og.gain.value=P.sub/150;o.connect(og).connect(g);all.push(o)}
+if(style==='natural'){const songs=all.filter(x=>x.buffer),scoop=c.createConstantSource(),nb=c.createBuffer(1,32000,8000),nd=nb.getChannelData(0),drift=c.createBufferSource(),dg=c.createGain();
+if(from==null){scoop.offset.setValueAtTime(-55,t);scoop.offset.linearRampToValueAtTime(0,t+.11)}else scoop.offset.value=0;
+let y0=0,y1=Math.random()*2-1;for(let i=0;i<32000;i++){const f=i%1000/1000;if(!f&&i){y0=y1;y1=i===31000?0:Math.random()*2-1}nd[i]=y0+(y1-y0)*f*f*(3-2*f)}
+drift.buffer=nb;drift.loop=true;drift.aux=true;dg.gain.value=11;drift.connect(dg);songs.forEach(x=>{scoop.connect(x.detune);dg.connect(x.detune)});all.push(scoop,drift)}
 g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.4,t+a);g.gain.setTargetAtTime(.4*P.sus/100,t+a,.02+P.dec/150);g.connect(r.f);all.forEach(x=>x.start(t));return{g,all}}
 function stop(v){const t=when??ac.currentTime,k=.02+P.rel/150;if(v.g.gain.cancelAndHoldAtTime)v.g.gain.cancelAndHoldAtTime(t);else v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,k);v.all.forEach(x=>x.stop(t+k*6))}
 function on(id,n){off(id);ctx();const el=$('keys').querySelector('[data-n="'+n+'"]');el.classList.add('on');held[id]={el,n,v:arp?null:voice(n)};draw()}
@@ -284,7 +289,7 @@ function keysDraw(){const c=$('pk');c.height=49*H;const g=c.getContext('2d');g.f
 keysDraw();
 const AT=[0,.15,.6,1];let drag=-1,dragged=false;
 function pts(m,p){return m.b||[p&&p.x+p.len===m.x?p.n-m.n:0,0,0,0]}
-function bend(v,b,dur,at,m){const t=when??ac.currentTime;for(const s of v.all)if(s.buffer){const d=s.detune.value;s.detune.setValueAtTime(d+b[0]*100,t);for(let k=1;k<b.length;k++)for(let i=1;i<=16;i++)s.detune.linearRampToValueAtTime(d+val(m,b,k,i/16)*100,t+(at[k-1]+(at[k]-at[k-1])*i/16)*dur)}}
+function bend(v,b,dur,at,m){const t=when??ac.currentTime;for(const s of v.all)if(s.buffer&&!s.aux){const d=s.detune.value;s.detune.setValueAtTime(d+b[0]*100,t);for(let k=1;k<b.length;k++)for(let i=1;i<=16;i++)s.detune.linearRampToValueAtTime(d+val(m,b,k,i/16)*100,t+(at[k-1]+(at[k]-at[k-1])*i/16)*dur)}}
 function dot(x,y){if(!pick||!lines)return -1;const r=$('roll').getBoundingClientRect(),q=[...notes].sort((a,b)=>a.x-b.x),b=pts(pick,q[q.indexOf(pick)-1]);return b.findIndex((o,j)=>Math.hypot(x-r.left-(pick.x+times(pick)[j]*pick.len)*W,y-r.top-((TOP-pick.n-o)*H+H/2))<16)}
 $('roll').addEventListener('touchstart',e=>{const t=e.touches[0];if(grip(t)||dot(t.clientX,t.clientY)>=0||seg(t.clientX,t.clientY))e.preventDefault()},{passive:false});
 $('roll').onpointerdown=e=>{if(icon(e)){drag=-1;dragged=false;return}if(grip(e)){halt();sizing=true;drag=-1;dragged=true;$('roll').setPointerCapture(e.pointerId);return}drag=dot(e.clientX,e.clientY);const s=drag<0?seg(e.clientX,e.clientY):null;dragged=drag>=0||!!s;tap=drag>=0;sx=e.clientX;sy=e.clientY;if(!dragged)return;halt();const q=[...notes].sort((a,b)=>a.x-b.x);pick.b=[...pts(pick,q[q.indexOf(pick)-1])];if(s){if(pick.c)pick.c.splice(s.k-1,0,pick.c[s.k-1]??1);const t=[...s.t];t.splice(s.k,0,s.f);pick.t=t;pick.b.splice(s.k,0,s.v);drag=s.k;roll()}$('roll').setPointerCapture(e.pointerId)};
@@ -610,7 +615,7 @@ function saveWork(){try{localStorage.setItem('work',JSON.stringify({notes,k:knob
 try{const w=JSON.parse(localStorage.getItem('work'));if(w){const put=(i,v)=>{if(v===undefined)return;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.parentNode.querySelector('.knob')?.style.setProperty('--v',(i.value-i.min)/(i.max-i.min))};
 knobs().forEach((i,j)=>put(i,w.k[j]));SL.forEach((i,j)=>put($(i),w.s[j]));notes=w.notes;hist.length=0;hist.push(JSON.stringify(notes));at_=0;marks();roll()}}catch(e){}
 setInterval(saveWork,1000);addEventListener('pagehide',saveWork);addEventListener('visibilitychange',saveWork);
-$('sreset').onclick=()=>{document.querySelectorAll('#ctl .knob').forEach(k=>k.ondblclick());if(arp)$('arp').click();if(!natural)$('natb').click()};
+$('sreset').onclick=()=>{document.querySelectorAll('#ctl .knob').forEach(k=>k.ondblclick());if(arp)$('arp').click();setStyle('natural')};
 $('tscroll').oninput=()=>trk(+$('tscroll').value);
 $('arr').addEventListener('wheel',e=>{const d=e.shiftKey?e.deltaX||e.deltaY:e.deltaX;if(COLS<=span()||!d||(!e.shiftKey&&Math.abs(d)<Math.abs(e.deltaY)))return;e.preventDefault();trk(tx+d/4)},{passive:false});
 let lastSL=$('scroll').scrollLeft;$('scroll').addEventListener('scroll',()=>{const sc=$('scroll');if(sc.scrollLeft===lastSL)return;lastSL=sc.scrollLeft;const a=lastSL/W,z=a+(sc.clientWidth-44)/W;if(!playing&&!dragLine&&(z<tx||a>tx+span()))trk(a)});
@@ -618,8 +623,9 @@ const spaceOK=e=>e.code==='Space'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.
 addEventListener('keydown',e=>{if(!spaceOK(e))return;e.preventDefault();if(!e.repeat)$('play').click()},true);
 addEventListener('keyup',e=>{if(spaceOK(e))e.preventDefault()},true);
 $('play').title='Play or stop (Space)';
-function natUI(){$('natb').textContent='Natural voice: '+(natural?'on':'off');$('natb').setAttribute('aria-pressed',natural)}
-$('natb').onclick=()=>{natural=!natural;try{localStorage.setItem('natural',natural?'1':'0')}catch(e){}natUI()};natUI();
+const STYLES={natural:'Smoother and more like a person singing.',robotic:'Flat, steady pitch, like a synthetic singer.',instrument:'Your sound is sped up or down like a sampler.'};
+function setStyle(v){style=STYLES[v]?v:'natural';try{localStorage.setItem('style',style)}catch(e){}document.querySelectorAll('#styles button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===style));$('stylemsg').textContent=STYLES[style]}
+document.querySelectorAll('#styles button').forEach(b=>b.onclick=()=>setStyle(b.dataset.s));setStyle(style);
 let clip=null;
 const note=t=>$('songmsg').textContent=t;
 function copyNotes(){const g=multi.size?[...multi]:pick&&notes.includes(pick)?[pick]:[];if(!g.length){note('Select a note first, then Copy.');return}
