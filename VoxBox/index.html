@@ -436,8 +436,9 @@ const draw0=roll;roll=()=>{draw0();mini()};mini();
 $('scroll').addEventListener('scroll',()=>draw0());new ResizeObserver(()=>draw0()).observe($('scroll'));
 $('mute').onclick=()=>{muted=!muted;$('mute').setAttribute('aria-pressed',muted);tune()};
 $('bmute').onclick=()=>{bmuted=!bmuted;bg.muted=bmuted;if(backGain)backGain.gain.value=bmuted?0:1;$('bmute').setAttribute('aria-pressed',bmuted)};
-$('bfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;halt();try{const au=await ctx().decodeAudioData(await f.arrayBuffer()),d=au.getChannelData(0),n=Math.ceil(au.duration*50),k=d.length/n;
-bgbuf=au;peaks=[];for(let x=0;x<n;x++){let m=0;for(let j=x*k|0;j<(x+1)*k;j++)m=Math.max(m,Math.abs(d[j]||0));peaks.push(m)}initClips(au,peaks);backDraw();if(bg.src)URL.revokeObjectURL(bg.src);bg.src=URL.createObjectURL(f);$('bname').textContent=f.name}catch(err){$('bname').textContent='Can’t read file'}};
+const loadBack=async(f,saved)=>{halt();try{const au=await ctx().decodeAudioData(await f.arrayBuffer()),d=au.getChannelData(0),n=Math.ceil(au.duration*50),k=d.length/n;
+bgbuf=au;peaks=[];for(let x=0;x<n;x++){let m=0;for(let j=x*k|0;j<(x+1)*k;j++)m=Math.max(m,Math.abs(d[j]||0));peaks.push(m)}initClips(au,peaks);backDraw();if(bg.src)URL.revokeObjectURL(bg.src);bg.src=URL.createObjectURL(f);$('bname').textContent=f.name;if(saved){clips=saved;buildBack()}else{keep('file',{blob:f,name:f.name});keep('clips',clips)}}catch(err){$('bname').textContent='Can’t read file'}};
+$('bfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadBack(f)};
 let t0=0,x0=0,playing=false,seek=null,raf=0;
 function tick(){if(!timers.length){playing=false;bg.pause();$('head').style.display=$('ph').style.display='none';if(seek!==null)showLine();return}const u=15/+$('bpm').value,t=Math.max(0,ac.currentTime-T0),all=x0*u+t;$('head').style.display='block';const hx=44+(x0+t/u)*W;$('head').style.left=hx+'px';const pos=x0+t/u;if(pos<tx||pos>tx+span())trk(pos);placePh(pos);$('scroll').scrollLeft=Math.max(0,hx-$('scroll').clientWidth*.4);$('time').textContent=String(all/60|0).padStart(2,'0')+':'+(all%60).toFixed(1).padStart(4,'0');raf=requestAnimationFrame(tick)}
 $('play').addEventListener('click',()=>{if(!timers.length||playing)return;playing=true;t0=performance.now();x0=seek??Math.min(...allNotes().map(m=>m.x));tick()});
@@ -798,7 +799,7 @@ const ticked=new Set();let backOpen=false;let clips=[],src=null,srcPeaks=[],pick
 const stepSec=()=>15/+$('bpm').value;
 function initClips(au,pk){src=au;srcPeaks=pk;clips=[{at:0,from:0,len:au.duration}];picked=null;for(let i=past.length;i--;){delete past[i].c;if(!past[i].n)past.splice(i,1)}}
 function stopSong(){halt();cancelAnimationFrame(raf);playing=false;bg.pause()}
-function buildBack(){if(bg.src)URL.revokeObjectURL(bg.src);
+function buildBack(){keep('clips',clips);if(bg.src)URL.revokeObjectURL(bg.src);
 if(!clips.length){bgbuf=null;peaks=[];bg.removeAttribute('src');bg.load()}else{const R=src.sampleRate,end=Math.max(...clips.map(c=>c.at+c.len)),out=new AudioBuffer({numberOfChannels:src.numberOfChannels,length:Math.max(1,Math.ceil(end*R)),sampleRate:R});
 for(let h=0;h<src.numberOfChannels;h++){const a=src.getChannelData(h),b=out.getChannelData(h);for(const c of clips){const f=Math.round(c.from*R),t=Math.round(c.at*R),n=Math.min(Math.round(c.len*R),a.length-f,b.length-t);for(let i=0;i<n;i++)b[t+i]+=a[f+i]}}
 bgbuf=out;const d=out.getChannelData(0),n=Math.ceil(out.duration*50),q=d.length/n;peaks=[];for(let x=0;x<n;x++){let m=0;for(let i=x*q|0;i<(x+1)*q;i++)m=Math.max(m,Math.abs(d[i]||0));peaks.push(m)}bg.src=URL.createObjectURL(wavBlob(out))}
@@ -856,4 +857,10 @@ const gshow=v=>{gp.hidden=!v;gb.setAttribute('aria-expanded',v);if(v){const r=gb
 gb.onclick=()=>gshow(gp.hidden);
 addEventListener('pointerdown',e=>{if(!gp.hidden&&!gp.contains(e.target)&&e.target!==gb)gshow(false)});
 roll();
+
+// the backing file and its edits, kept on this device
+let bdb=null;
+function keep(key,val){if(!bdb)return;const warn=()=>$('songmsg').textContent='Couldn’t save the backing on this device.';try{const t=bdb.transaction('k','readwrite');t.objectStore('k').put(val,key);t.onabort=warn}catch(e){warn()}}
+try{const rq=indexedDB.open('voxbox-backing',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('k');rq.onsuccess=()=>{bdb=rq.result;const st=bdb.transaction('k').objectStore('k'),a=st.get('file'),b=st.get('clips');
+b.onsuccess=()=>{const f=a.result;if(f&&!bgbuf)loadBack(new File([f.blob],f.name,{type:f.blob.type}),b.result)}}}catch(e){}
 </script></body></html>
