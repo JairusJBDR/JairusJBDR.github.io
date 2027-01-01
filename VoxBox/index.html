@@ -595,14 +595,16 @@ const ns=done.flat().map(m=>m.n),shift=Math.round((ns.reduce((a,b)=>Math.min(a,b
 for(const q of done)for(const m of q){m.n-=shift;while(m.n>TOP)m.n-=12;while(m.n<TOP-48)m.n+=12}
 halt();commit();setMode(false);
 const texts=done.map(q=>{if(!q.some(m=>m.ly))return'';let last='a';return q.map(m=>{const w=(m.ly||'').toLowerCase().replace(/^(-|[aiueon]) /,'').replace(/[\s\-+]/g,'');if(w)return last=w;return last=(last.match(/([aeiou]|^n)$/)||[last])[0]}).join(' ')});
-tracks=done.map((q,i)=>({id:i+1,notes:q.map(({x,n,len})=>({x,n,len}))}));cur=0;notes=tracks[0].notes;mutes=new Set();
-if(texts.some(Boolean)){$('cv').checked=false;try{localStorage.setItem('cv','0')}catch(x){}lyrics={};texts.forEach((t,i)=>lyrics[i+1]=t);showLyrics()}
-else{const t=$('lyr').value;lyrics={};tracks.forEach(k=>lyrics[k.id]=t)}
+tracks[cur].notes=notes;const from=Math.min(cur,MAXT-done.length),ids=done.map((q,i)=>{const part=q.map(({x,n,len})=>({x,n,len})),at=from+i;
+if(tracks[at])tracks[at].notes=part;else{const id=Math.max(...tracks.map(t=>t.id))+1;delete sets[id];fxMap.delete(id);tracks.push({id,notes:part})}return tracks[at].id});
+cur=from;notes=tracks[cur].notes;
+const typed=$('lyr').value;if(texts.some(Boolean)){$('cv').checked=false;try{localStorage.setItem('cv','0')}catch(x){}}
+ids.forEach((id,i)=>lyrics[id]=texts.some(Boolean)?texts[i]:typed);showLyrics();
 pick=null;lines=false;
 if(bpm){$('bpm').value=Math.round(bpm);$('bpm').dispatchEvent(new Event('input',{bubbles:true}))}
 size_();trackUI();roll();commit();fills();
 $('scroll').scrollLeft=0;$('scroll').scrollTop=Math.max(0,(TOP-Math.max(...notes.map(m=>m.n))-2)*H);
-note('Imported '+tracks.reduce((a,t)=>a+t.notes.length,0)+' notes'+(tracks.length>1?' on '+tracks.length+' tracks':'')+' from '+name.split('/').pop()+'.'+(shift?' Moved '+Math.abs(shift/12)+' octave(s) '+(shift>0?'down':'up')+' to fit.':'')+(lost?' Dropped '+lost+' overlapping notes.':'')+(long?' Cut '+long+' notes past bar 10,000.':'')+(skipped?' Skipped '+skipped+' extra tracks.':''))
+note('Imported '+done.reduce((a,q)=>a+q.length,0)+' notes'+(done.length>1?' on '+done.length+' tracks':' on Track '+(from+1))+' from '+name.split('/').pop()+'.'+(shift?' Moved '+Math.abs(shift/12)+' octave(s) '+(shift>0?'down':'up')+' to fit.':'')+(lost?' Dropped '+lost+' overlapping notes.':'')+(long?' Cut '+long+' notes past bar 10,000.':'')+(skipped?' Skipped '+skipped+' extra tracks.':''))
 }catch(err){note(typeof err==='string'?err:'Couldn’t read that file.')}};
 
 function showLine(){const x=Math.min(seek??0,COLS),sec=x*15/+$('bpm').value;
