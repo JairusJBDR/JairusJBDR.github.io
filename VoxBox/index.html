@@ -753,7 +753,7 @@ const m=document.createElement('button');m.textContent=t?(mutes.has(t.id)?'Muted
 if(t){name.title='Edit this track';name.setAttribute('aria-pressed',k===cur);name.onclick=()=>{pickTrack(k);closeFull()};m.onclick=()=>{mutes.has(t.id)?mutes.delete(t.id):mutes.add(t.id);trackUI();fullRows()}}else m.onclick=()=>{$('bmute').click();fullRows()};
 dragRow(cv,t,k);cv.tap=e=>{const r=cv.getBoundingClientRect(),was=timers.length>0;if(was){halt();cancelAnimationFrame(raf);playing=false;bg.pause()}seek=tx+(e.clientX-r.left)/r.width*span();showLine();placeFull(seek);if(was)$('play').click()};
 if(!t){name.setAttribute('aria-expanded',backOpen);name.onclick=()=>{backOpen=!backOpen;fullRows()};if(backOpen){const menu=document.createElement('div');menu.id='fback';for(const[label,fn]of[['Cut',cutBack],['Delete piece',delBack]]){const b=document.createElement('button');b.textContent=label;b.onclick=fn;menu.append(b)}hd.append(menu)}}row.append(hd,cv);return row}));fullDraw()}
-function fullDraw(){if(full.hidden)return;const all=allNotes(),lo=all.reduce((a,m)=>Math.min(a,m.n),24),hi=all.reduce((a,m)=>Math.max(a,m.n),lo+12);
+function fullDraw(){if(full.hidden)return;if($('frows').children.length!==tracks.length+1)return fullRows();const all=allNotes(),lo=all.reduce((a,m)=>Math.min(a,m.n),24),hi=all.reduce((a,m)=>Math.max(a,m.n),lo+12);
 [...$('frows').children].forEach((row,j)=>{const cv=row.lastChild,W_=cv.clientWidth||1000;if(cv.width!==W_)cv.width=W_;const g=cv.getContext('2d'),k=W_/span();g.clearRect(0,0,W_,95);
 for(let x=Math.ceil(tx/16)*16;x<=tx+span();x+=16){g.fillStyle='#ffffff22';g.fillRect((x-tx)*k,0,2,95);g.fillStyle='#9397a5';g.font='11px sans-serif';if(!j)g.fillText(x/16+1,(x-tx)*k+5,11)}
 if(j===tracks.length){drawClips(g,k);return;const u=15/+$('bpm').value;for(let x=0;x<W_;x+=2){const a=(tx+x/k)*u*50|0,z=Math.max(a+1,(tx+(x+2)/k)*u*50|0);if(a>=peaks.length)break;let v=0;for(let i=a;i<z&&i<peaks.length;i++)v=Math.max(v,peaks[i]);g.fillRect(x,48-v*40,1.5,v*80+1)}return}
@@ -818,6 +818,13 @@ const tool=(label,title,fn)=>{const b=document.createElement('button');b.textCon
 const hint=t=>$('fhint').textContent=t;
 const rowKeys=()=>[...tracks.map(t=>t.id),...(clips.length?['back']:[])];
 const nudgeRows=d=>moveRows(new Set(ticked.size?ticked:rowKeys()),d);
+function removeRows(){const gone=tracks.filter(t=>ticked.has(t.id)),back=ticked.has('back')&&clips.length;
+if(!gone.length&&!back){hint('Tick the rows you want to remove first.');return}
+if(gone.length===tracks.length){hint('Keep at least one track. Untick one and try again.');return}
+stopSong();const entry={};
+if(gone.length){tracks[cur].notes=notes;commit();const here=tracks[cur];for(const t of gone)tracks.splice(tracks.indexOf(t),1);const at=tracks.indexOf(here);useTrack(at<0?Math.min(cur,tracks.length-1):at);commit();entry.n=true}
+if(back){entry.c=clips.map(c=>({...c}));clips=[];picked=null}
+ticked.clear();past.push(entry);if(entry.c)buildBack();fullRows();hint('Removed. Undo brings it back.')}
 function cutBack(){const at=(seek??-1)*stepSec(),c=clips.find(c=>at>c.at+.02&&at<c.at+c.len-.02);if(!c){hint('Tap the backing where you want to cut first.');return}
 stopSong();past.push({c:clips.map(c=>({...c}))});const left=at-c.at,right={at,from:c.from+left,len:c.len-left};c.len=left;clips.push(right);picked=right;hint('Cut. Drag a piece to move it.');buildBack()}
 function delBack(){if(!clips.includes(picked)){hint('Tap a backing piece to select it first.');return}
@@ -825,6 +832,7 @@ stopSong();past.push({c:clips.map(c=>({...c}))});clips=clips.filter(c=>c!==picke
 tool('Select all','Select all rows',()=>{const all=rowKeys().every(k=>ticked.has(k));ticked.clear();if(!all)rowKeys().forEach(k=>ticked.add(k));fullRows()});
 tool('◀','Move left one step',()=>nudgeRows(-1));
 tool('▶','Move right one step',()=>nudgeRows(1));
-tool('Undo','Undo',()=>{const last=past.pop();if(!last){hint('Nothing to undo.');return}stopSong();if(last.n)$('undo').click();if(last.c){clips=last.c;picked=null;buildBack()}else fullDraw()});
+tool('Undo','Undo',()=>{const last=past.pop();if(!last){hint('Nothing to undo.');return}stopSong();if(last.n)$('undo').click();if(last.c){clips=last.c;picked=null;buildBack()}fullRows()});
+tool('Remove','Remove ticked rows',removeRows);
 const fh=document.createElement('small');fh.id='fhint';fh.textContent='Drag a row to move it. Tick rows to move them together. With nothing ticked, the arrows move everything.';$('fhead').after(fh);
 </script></body></html>
