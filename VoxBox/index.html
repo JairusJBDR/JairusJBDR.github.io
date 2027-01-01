@@ -90,7 +90,7 @@ button:disabled{opacity:.4;cursor:default}
 #tools .menu #sliders{margin:0;flex-direction:column}#tools .menu #sliders label{width:100%;max-width:100%}
 #songmsg:empty{display:none}
 #styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#styles button{padding:8px 2px}
-#tbar{display:flex;gap:6px;align-items:center;height:38px;padding:0 12px;overflow-x:auto;white-space:nowrap}#tlist{display:flex;gap:6px}#tbar button{padding:4px 10px;flex:none}#ph{top:38px!important}
+#tbar{display:flex;gap:6px;align-items:center;height:38px;padding:0 12px;overflow-x:auto;white-space:nowrap}#tlist{display:flex;gap:6px}#tbar button{padding:4px 10px;flex:none}#tlist button{max-width:190px;overflow:hidden;text-overflow:ellipsis}#vsel{text-overflow:ellipsis}#ph{top:38px!important}
 #full{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}#full[hidden]{display:none}
 #fhead,#ffoot{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel)}#fhead h2{margin:0 auto 0 0}#ffoot input{flex:1}#ffoot input:disabled{opacity:.35}#ffoot{font-size:12px;color:var(--dim)}
 #flist{flex:1;overflow-y:auto;overscroll-behavior:contain}#fwrap{position:relative}
@@ -735,7 +735,7 @@ const set=sets[id];if(set?.p){knobs().forEach((i,j)=>{const v=set.p[KEYS[j]];if(
 tracks.forEach(t=>sets[t.id]||={...takeSet(),bank:null})}
 function voiceUI(){const n=cur+1,id=sets[tracks[cur].id]?.bank;$('vhead').textContent='Voice for Track '+n;$('tnote').textContent='Settings for Track '+n;
 $('vsel').replaceChildren(new Option('Main voicebank',''),...[...extras].map(([k,v])=>new Option(v.name,k)));$('vsel').value=extras.has(id)?id:'';$('vdel').hidden=!extras.has(id)}
-function trackUI(){syncSettings();voiceUI();$('tlist').replaceChildren(...tracks.map((t,k)=>{const b=document.createElement('button');b.textContent='Track '+(k+1)+(extras.has(sets[t.id]?.bank)?' · '+extras.get(sets[t.id].bank).name:'')+(mutes.has(t.id)?' (muted)':'');b.setAttribute('aria-pressed',k===cur);b.onclick=()=>pickTrack(k);return b}));
+function trackUI(){syncSettings();voiceUI();$('tlist').replaceChildren(...tracks.map((t,k)=>{const b=document.createElement('button');b.textContent='Track '+(k+1)+(mutes.has(t.id)?' (muted)':'')+(extras.has(sets[t.id]?.bank)?' · '+extras.get(sets[t.id].bank).name:'');b.title=b.textContent;b.setAttribute('aria-pressed',k===cur);b.onclick=()=>pickTrack(k);return b}));
 $('tadd').disabled=tracks.length>=MAXT;$('tdel').disabled=tracks.length<2;$('mute').setAttribute('aria-pressed',mutes.has(tracks[cur].id))}
 function useTrack(k){cur=k;notes=tracks[k].notes;pick=null;lines=false;setMode(false);showLyrics();trackUI();roll()}
 function pickTrack(k){if(k===cur)return;halt();commit();tracks[cur].notes=notes;useTrack(k)}
@@ -772,13 +772,14 @@ let xdb=null;const xstore=mode=>xdb.transaction('b',mode).objectStore('b');
 function useVoice(bankId){halt();const id=tracks[cur].id;sets[id]={...sets[id],...takeSet(),bank:bankId||null};parsed.clear();showLyrics();trackUI()}
 $('vsel').onchange=()=>useVoice($('vsel').value);
 $('tutau').onchange=async e=>{const list=[...e.target.files];e.target.value='';if(!list.length||busy)return;busy=true;const msg=t=>$('vmsg').textContent=t;msg('Reading the voicebank… this can take a minute.');
-try{ctx();const{title,sounds}=await importUtau(list,true),key='u'+Date.now();extras.set(key,{name:title,sounds});let saved=true;
+try{ctx();const{title,sounds}=await importUtau(list,true),key=[...extras].find(([,v])=>v.name===title)?.[0]||'u'+Date.now();extras.set(key,{name:title,sounds});let saved=true;
 try{const rec={name:title,list:Object.entries(sounds).map(([k,v])=>({k,d:v.buf.getChannelData(0),r:v.buf.sampleRate,hz:v.hz,ls:v.ls,le:v.le}))};await new Promise((ok,no)=>{const t=xdb.transaction('b','readwrite');t.objectStore('b').put(rec,key);t.oncomplete=ok;t.onerror=t.onabort=no})}catch(x){saved=false}
 useVoice(key);msg('Added '+title+' to Track '+(cur+1)+'.'+(saved?'':' It couldn’t be saved on this device, so add it again next time.'))}
 catch(x){msg(typeof x==='string'?x:'Couldn’t read that voicebank.')}busy=false};
 let dsure=false;$('vdel').onclick=()=>{if(!dsure){dsure=true;$('vdel').textContent='Tap again to remove';setTimeout(()=>{dsure=false;$('vdel').textContent='Remove this UTAU'},3000);return}
 dsure=false;$('vdel').textContent='Remove this UTAU';const key=sets[tracks[cur].id]?.bank;if(!key)return;halt();extras.delete(key);try{xstore('readwrite').delete(key)}catch(e){}for(const t of Object.values(sets))if(t.bank===key)t.bank=null;useVoice(null)};
 try{const rq=indexedDB.open('voicebank-tracks',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('b');rq.onsuccess=()=>{xdb=rq.result;xstore('readonly').openCursor().onsuccess=e=>{const c=e.target.result;
-if(!c){parsed.clear();showLyrics();trackUI();return}const sounds=[];for(const x of c.value.list){const buf=new AudioBuffer({length:x.d.length,sampleRate:x.r});buf.copyToChannel(x.d,0);sounds[x.k]={buf,hz:x.hz,ls:x.ls,le:x.le,mine:true}}extras.set(c.key,{name:c.value.name,sounds});c.continue()}}}catch(e){}
+if(!c){const seen=new Map();for(const[k,v]of[...extras].reverse()){const id=v.name+'|'+Object.keys(v.sounds).length,keep=seen.get(id);if(!keep){seen.set(id,k);continue}
+for(const t of Object.values(sets))if(t.bank===k)t.bank=keep;extras.delete(k);try{xstore('readwrite').delete(k)}catch(e){}}parsed.clear();showLyrics();trackUI();return}const sounds=[];for(const x of c.value.list){const buf=new AudioBuffer({length:x.d.length,sampleRate:x.r});buf.copyToChannel(x.d,0);sounds[x.k]={buf,hz:x.hz,ls:x.ls,le:x.le,mine:true}}extras.set(c.key,{name:c.value.name,sounds});c.continue()}}}catch(e){}
 trackUI();
 </script></body></html>
