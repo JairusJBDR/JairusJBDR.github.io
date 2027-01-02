@@ -1036,6 +1036,7 @@ document.body.dataset.m='notes';
 <div id="sh" hidden><p style="color:var(--dim)">For a physical keyboard. Tap a shortcut, then press the new keys. Esc cancels.</p><div id="hkl"></div>
 <p id="hkmsg" role="status" style="color:var(--hot)"></p><button id="hkdef" style="width:100%">Reset hotkeys</button>
 <h2>Fixed keys</h2><p style="color:var(--dim)">Play notes: A W S E D F T G Y H U J K<br>Move selected notes: arrow keys<br>Leave Select mode or full view: Esc</p></div>
+<div class="row"><button id="sreload" style="width:100%">Reload app</button></div>
 <div class="row"><button id="sdef">Reset settings</button><button id="sclose">Done</button></div></dialog>
 <script>
 (()=>{const d=$('setd'),AC=['#ffb347','#f78fb3','#a78bfa','#7bd88f','#6fb6ff','#f5d76e'],NAMES_=['Orange','Pink','Purple','Green','Blue','Yellow'],RELOAD=['range','smooth'];
@@ -1054,7 +1055,10 @@ $('pfast').onclick=()=>preset(true);$('pbest').onclick=()=>preset(false);
 $('sdef').onclick=()=>{S={...DEF};save()};
 const cores=navigator.hardwareConcurrency,mem=navigator.deviceMemory,weak=(cores&&cores<=4)||(mem&&mem<=4);
 $('dinfo').textContent=weak?'This device looks modest. Try “Faster” if playback stutters.':'If playback stutters or crackles, try “Faster”.';
-$('setb').onclick=()=>{apply();d.showModal()};$('sclose').onclick=()=>d.close();d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}};
+$('setb').onclick=()=>{apply();d.showModal()};$('sclose').onclick=()=>d.close();
+// save first, then ask for a fresh copy of the page; offline it reloads the saved one
+$('sreload').onclick=async()=>{const t=$('sreload');t.disabled=true;t.textContent='Reloading…';try{saveWork()}catch(e){}
+try{await fetch(location.href,{cache:'reload',signal:AbortSignal.timeout(5000)})}catch(e){}location.reload()};d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}};
 new MutationObserver(wake).observe($('play'),{childList:true});addEventListener('visibilitychange',wake);
 let waiting=null;const msg=t=>$('hkmsg').textContent=t;
 function list(){$('hkl').replaceChildren(...HK.flatMap(([id,label])=>{const l=document.createElement('label'),t=document.createElement('span'),b=document.createElement('button');t.textContent=label;b.textContent=waiting===id?'Press keys…':keyFor(id);b.setAttribute('aria-label',label+' hotkey: '+keyFor(id));b.setAttribute('aria-pressed',waiting===id);b.onclick=()=>{waiting=id;msg('');list();$('hkl').querySelector('[aria-pressed=true]').focus()};l.append(t,b);if(!HKGROUP[id])return[l];const h=document.createElement('h2');h.textContent=HKGROUP[id];return[h,l]}))}
